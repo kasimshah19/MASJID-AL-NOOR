@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { ROLES } from '../config/constants.js';
+import { getPermissionsForRole } from '../config/permissions.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { signToken } from '../utils/token.js';
@@ -30,8 +31,10 @@ export const registerUser = async ({ name, email, password, phone }) => {
   });
 
   const token = signToken(user._id);
+  const safeUser = user.toJSON();
   return {
-    user: user.toJSON(),
+    user: safeUser,
+    permissions: getPermissionsForRole(safeUser.role),
     token,
   };
 };
@@ -60,8 +63,10 @@ export const loginUser = async ({ email, password }) => {
   }
 
   const token = signToken(user._id);
+  const safeUser = user.toJSON();
   return {
-    user: user.toJSON(),
+    user: safeUser,
+    permissions: getPermissionsForRole(safeUser.role),
     token,
   };
 };

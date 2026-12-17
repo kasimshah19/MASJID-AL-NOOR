@@ -36,6 +36,7 @@ const env = Object.freeze({
   nodeEnv: data.NODE_ENV,
   isDev: data.NODE_ENV === 'development',
   isProd: data.NODE_ENV === 'production',
+  isTest: data.NODE_ENV === 'test',
   mongodbUri: data.MONGODB_URI,
   clientUrl: data.CLIENT_URL,
   jwtSecret: data.JWT_SECRET,

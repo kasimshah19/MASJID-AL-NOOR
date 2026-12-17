@@ -1,5 +1,6 @@
 import asyncHandler from '../utils/asyncHandler.js';
 import { clearAuthCookie, setAuthCookie } from '../utils/cookie.js';
+import { getPermissionsForRole } from '../config/permissions.js';
 import { loginUser, registerUser } from '../services/auth.service.js';
 
 /**
@@ -8,12 +9,12 @@ import { loginUser, registerUser } from '../services/auth.service.js';
  * @access  Public
  */
 export const register = asyncHandler(async (req, res) => {
-  const { user, token } = await registerUser(req.body);
+  const { user, permissions, token } = await registerUser(req.body);
   setAuthCookie(res, token);
 
   res.status(201).json({
     success: true,
-    data: { user },
+    data: { user, permissions },
   });
 });
 
@@ -23,12 +24,12 @@ export const register = asyncHandler(async (req, res) => {
  * @access  Public
  */
 export const login = asyncHandler(async (req, res) => {
-  const { user, token } = await loginUser(req.body);
+  const { user, permissions, token } = await loginUser(req.body);
   setAuthCookie(res, token);
 
   res.status(200).json({
     success: true,
-    data: { user },
+    data: { user, permissions },
   });
 });
 
@@ -48,12 +49,16 @@ export const logout = (_req, res) => {
 
 /**
  * @route   GET /api/auth/me
- * @desc    Get currently authenticated user
+ * @desc    Get currently authenticated user and computed permissions
  * @access  Private
  */
 export const getMe = (req, res) => {
+  const user = req.user.toJSON();
   res.status(200).json({
     success: true,
-    data: { user: req.user.toJSON() },
+    data: {
+      user,
+      permissions: getPermissionsForRole(user.role),
+    },
   });
 };

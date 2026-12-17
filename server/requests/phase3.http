@@ -1,0 +1,173 @@
+@baseUrl = http://localhost:5000/api
+
+### 1. Login as seeded Admin (stores masjid_token in REST Client cookie jar)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "ChangeMe@123"
+}
+
+### 2. List users (200)
+GET {{baseUrl}}/users
+
+### 3. Filter users by search and role (200)
+GET {{baseUrl}}/users?search=admin&role=ADMIN
+
+### 4. Invalid role filter (expects 400)
+GET {{baseUrl}}/users?role=SUPERUSER
+
+### 5. Invalid user ObjectId (expects 400)
+GET {{baseUrl}}/users/invalid-id
+
+### 6. Unknown user ObjectId (expects 404)
+GET {{baseUrl}}/users/000000000000000000000000
+
+### 7. Register a new member (overwrite cookie jar with member, or use separate email)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Phase3 Member",
+  "email": "phase3.member@example.com",
+  "password": "Password123"
+}
+
+### 8. Re-login as Admin before promoting member
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "ChangeMe@123"
+}
+
+### 9. Promote member to IMAM (replace with _id from GET /users)
+@targetUserId = 000000000000000000000000
+@adminUserId = 000000000000000000000000
+PATCH {{baseUrl}}/users/{{targetUserId}}/role
+Content-Type: application/json
+
+{
+  "role": "IMAM"
+}
+
+### 10. Admin attempts to change OWN role (expects 400)
+PATCH {{baseUrl}}/users/{{adminUserId}}/role
+Content-Type: application/json
+
+{
+  "role": "MEMBER"
+}
+
+### 11. Attempt to demote last admin (expects 400)
+PATCH {{baseUrl}}/users/{{adminUserId}}/role
+Content-Type: application/json
+
+{
+  "role": "IMAM"
+}
+
+### 12. PATCH role with invalid enum value (expects 400)
+PATCH {{baseUrl}}/users/{{targetUserId}}/role
+Content-Type: application/json
+
+{
+  "role": "SUPERADMIN"
+}
+
+### 13. PATCH role with extra unknown field (expects 400)
+PATCH {{baseUrl}}/users/{{targetUserId}}/role
+Content-Type: application/json
+
+{
+  "role": "MEMBER",
+  "isActive": false
+}
+
+### 14. Login as MEMBER to test 403 vs 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "phase3.member@example.com",
+  "password": "Password123"
+}
+
+### 15. MEMBER -> GET /users (expects 403)
+GET {{baseUrl}}/users
+
+### 16. MEMBER -> PATCH role (expects 403)
+PATCH {{baseUrl}}/users/{{targetUserId}}/role
+Content-Type: application/json
+
+{
+  "role": "ADMIN"
+}
+
+### 17. MEMBER -> /api/dev/rbac/admin-only (expects 403)
+GET {{baseUrl}}/dev/rbac/admin-only
+
+### 18. MEMBER -> /api/dev/rbac/imam-or-admin (expects 403)
+GET {{baseUrl}}/dev/rbac/imam-or-admin
+
+### 19. MEMBER -> /api/dev/rbac/authenticated (expects 200)
+GET {{baseUrl}}/dev/rbac/authenticated
+
+### 20. Login as IMAM (after promoting phase3.member to IMAM)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "phase3.member@example.com",
+  "password": "Password123"
+}
+
+### 21. IMAM -> /api/dev/rbac/imam-or-admin (expects 200)
+GET {{baseUrl}}/dev/rbac/imam-or-admin
+
+### 22. IMAM -> /api/dev/rbac/admin-only (expects 403)
+GET {{baseUrl}}/dev/rbac/admin-only
+
+### 23. IMAM -> GET /users (expects 403)
+GET {{baseUrl}}/users
+
+### 24. No cookie -> GET /users (expects 401)
+# @no-cookie-jar
+GET {{baseUrl}}/users
+
+### 25. No cookie -> PATCH role (expects 401)
+# @no-cookie-jar
+PATCH {{baseUrl}}/users/{{targetUserId}}/role
+Content-Type: application/json
+
+{
+  "role": "IMAM"
+}
+
+### 26. Admin deactivates a member -> member /auth/me (401) -> login attempt (403)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "ChangeMe@123"
+}
+
+### 27. Deactivate member
+PATCH {{baseUrl}}/users/{{targetUserId}}/status
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 28. Deactivated user tries to login (expects 403)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "phase3.member@example.com",
+  "password": "Password123"
+}

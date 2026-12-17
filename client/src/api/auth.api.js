@@ -2,12 +2,12 @@ import api from './axios.js';
 
 export const register = async (payload) => {
   const { data } = await api.post('/auth/register', payload);
-  return data.data.user;
+  return data.data;
 };
 
 export const login = async (payload) => {
   const { data } = await api.post('/auth/login', payload);
-  return data.data.user;
+  return data.data;
 };
 
 export const logout = async () => {
@@ -17,5 +17,5 @@ export const logout = async () => {
 
 export const getMe = async ({ signal } = {}) => {
   const { data } = await api.get('/auth/me', { signal });
-  return data.data.user;
+  return data.data;
 };

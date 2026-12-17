@@ -10,3 +10,12 @@
   outline: 2px solid #059669;
   outline-offset: 2px;
 }
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

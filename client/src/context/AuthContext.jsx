@@ -5,19 +5,23 @@ import * as authApi from '../api/auth.api.js';
 import AuthContext from './authContext.js';
 
 /**
- * Provides cookie-backed authentication state across the application.
- * Never persists tokens or user objects in localStorage/sessionStorage.
+ * Provides cookie-backed authentication and permission state across the application.
+ * Never persists tokens, user objects, or permissions in localStorage/sessionStorage.
  */
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
+  const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     const unregister = setUnauthorizedHandler(() => {
-      setUser(null);
-      navigate('/login', { replace: true });
+      startTransition(() => {
+        setUser(null);
+        setPermissions([]);
+        navigate('/login', { replace: true });
+      });
     });
     return unregister;
   }, [navigate]);
@@ -28,15 +32,17 @@ export const AuthProvider = ({ children }) => {
 
     const restoreSession = async () => {
       try {
-        const currentUser = await authApi.getMe({ signal: controller.signal });
+        const result = await authApi.getMe({ signal: controller.signal });
         if (isActive) {
-          setUser(currentUser);
+          setUser(result.user);
+          setPermissions(Array.isArray(result.permissions) ? result.permissions : []);
           setError(null);
         }
       } catch (err) {
         if (!isActive || err?.isCanceled) return;
         // A 401 on initial /auth/me simply means the visitor is a guest
         setUser(null);
+        setPermissions([]);
         if (err?.status !== 401) {
           setError(err);
         }
@@ -57,16 +63,18 @@ export const AuthProvider = ({ children }) => {
 
   const login = useCallback(async (credentials) => {
     setError(null);
-    const loggedInUser = await authApi.login(credentials);
-    setUser(loggedInUser);
-    return loggedInUser;
+    const result = await authApi.login(credentials);
+    setUser(result.user);
+    setPermissions(Array.isArray(result.permissions) ? result.permissions : []);
+    return result.user;
   }, []);
 
   const register = useCallback(async (payload) => {
     setError(null);
-    const createdUser = await authApi.register(payload);
-    setUser(createdUser);
-    return createdUser;
+    const result = await authApi.register(payload);
+    setUser(result.user);
+    setPermissions(Array.isArray(result.permissions) ? result.permissions : []);
+    return result.user;
   }, []);
 
   const logout = useCallback(async () => {
@@ -76,23 +84,37 @@ export const AuthProvider = ({ children }) => {
       // Batch user clearing with React Router v7's transition-based navigate so ProtectedRoute never intercepts
       startTransition(() => {
         setUser(null);
+        setPermissions([]);
         setError(null);
         navigate('/', { replace: true });
       });
     }
   }, [navigate]);
 
+  const hasPermission = useCallback(
+    (permission) => Boolean(permission && permissions.includes(permission)),
+    [permissions]
+  );
+
+  const hasRole = useCallback(
+    (...roles) => Boolean(user?.role && roles.includes(user.role)),
+    [user]
+  );
+
   const value = useMemo(
     () => ({
       user,
+      permissions,
       isAuthenticated: Boolean(user),
       loading,
       error,
       login,
       register,
       logout,
+      hasPermission,
+      hasRole,
     }),
-    [user, loading, error, login, register, logout]
+    [user, permissions, loading, error, login, register, logout, hasPermission, hasRole]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { ROLE_VALUES } from '../config/constants.js';
+import { objectIdSchema, paginationQuerySchema } from './common.validator.js';
 
 export const registerSchema = z
   .object({
@@ -21,3 +23,28 @@ export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Please provide a valid email address'),
   password: z.string().min(1, 'Password is required'),
 });
+
+export const userIdParamsSchema = z.object({
+  id: objectIdSchema,
+});
+
+export const listUsersQuerySchema = paginationQuerySchema.extend({
+  role: z.enum(ROLE_VALUES).optional(),
+  search: z.string().trim().max(100).optional(),
+  isActive: z
+    .enum(['true', 'false'])
+    .transform((val) => val === 'true')
+    .optional(),
+});
+
+export const updateRoleSchema = z
+  .object({
+    role: z.enum(ROLE_VALUES),
+  })
+  .strict();
+
+export const updateStatusSchema = z
+  .object({
+    isActive: z.boolean(),
+  })
+  .strict();

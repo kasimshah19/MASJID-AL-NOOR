@@ -210,6 +210,12 @@ const PublicLayout = () => {
               >
                 Dev Auth
               </Link>
+              <Link
+                to="/dev/rbac"
+                className="rounded border border-slate-300 px-2 py-0.5 font-mono text-slate-600 hover:bg-slate-100"
+              >
+                Dev RBAC
+              </Link>
             </div>
           )}
         </div>

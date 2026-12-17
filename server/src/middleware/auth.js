@@ -1,4 +1,9 @@
-import { COOKIE_NAME } from '../config/constants.js';
+import { COOKIE_NAME, ROLE_VALUES } from '../config/constants.js';
+import {
+  PERMISSION_VALUES,
+  hasAnyRole,
+  hasPermission,
+} from '../config/permissions.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { clearAuthCookie } from '../utils/cookie.js';
@@ -30,4 +35,70 @@ export const protect = async (req, res, next) => {
 
   req.user = user;
   return next();
+};
+
+/**
+ * Restrict access to users matching at least one of the specified roles.
+ * Validates role names at route setup time to catch developer typos at startup.
+ */
+export const authorize = (...roles) => {
+  if (roles.length === 0) {
+    throw new Error('authorize() requires at least one role');
+  }
+
+  for (const role of roles) {
+    if (!ROLE_VALUES.includes(role)) {
+      throw new Error(`Invalid role passed to authorize(): "${role}"`);
+    }
+  }
+
+  return (req, _res, next) => {
+    if (!req.user) {
+      return next(ApiError.unauthorized('Authentication required'));
+    }
+
+    if (!hasAnyRole(req.user.role, roles)) {
+      return next(
+        ApiError.forbidden('You do not have permission to perform this action')
+      );
+    }
+
+    return next();
+  };
+};
+
+/**
+ * Restrict access to users whose role grants ALL specified permissions.
+ * Validates permission names at route setup time to catch developer typos at startup.
+ */
+export const requirePermission = (...permissions) => {
+  if (permissions.length === 0) {
+    throw new Error('requirePermission() requires at least one permission');
+  }
+
+  for (const permission of permissions) {
+    if (!PERMISSION_VALUES.includes(permission)) {
+      throw new Error(
+        `Invalid permission passed to requirePermission(): "${permission}"`
+      );
+    }
+  }
+
+  return (req, _res, next) => {
+    if (!req.user) {
+      return next(ApiError.unauthorized('Authentication required'));
+    }
+
+    const isAllowed = permissions.every((perm) =>
+      hasPermission(req.user.role, perm)
+    );
+
+    if (!isAllowed) {
+      return next(
+        ApiError.forbidden('You do not have permission to perform this action')
+      );
+    }
+
+    return next();
+  };
 };

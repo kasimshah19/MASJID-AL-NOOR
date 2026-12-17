@@ -30,8 +30,11 @@ api.interceptors.response.use(
     const requestUrl = error.config?.url || '';
 
     const isExpectedAuthCheck =
-      requestUrl.includes('/auth/me') || requestUrl.includes('/auth/login');
+      requestUrl.includes('/auth/me') ||
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/dev/rbac/');
 
+    // Only 401 clears auth state and redirects; 403 (forbidden) keeps the session active
     if (!isCanceled && status === 401 && !isExpectedAuthCheck) {
       unauthorizedHandler?.();
     }

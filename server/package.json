@@ -10,7 +10,8 @@
     "seed": "node src/seed/seed.js",
     "seed:reset": "node src/seed/seed.js --reset",
     "test:smoke": "node scripts/smoke.test.js",
-    "test:auth": "node scripts/auth.smoke.test.js"
+    "test:auth": "node scripts/auth.smoke.test.js",
+    "test:rbac": "node scripts/rbac.smoke.test.js"
   },
   "keywords": [
     "masjid",

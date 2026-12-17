@@ -106,6 +106,7 @@ const main = async () => {
       assert(status === 201, `Expected 201, got ${status}`);
       assert(data.success === true, 'Expected success: true');
       assert(data.data?.user?.role === 'MEMBER', 'Expected role MEMBER');
+      assert(Array.isArray(data.data?.permissions), 'Expected permissions array');
       assert(data.data?.user?.password === undefined, 'Password must not be exposed');
 
       const cookieInfo = extractCookiePair(setCookies);
@@ -160,6 +161,7 @@ const main = async () => {
     assert(status === 200, `Expected 200, got ${status}`);
     assert(data.success === true, 'Expected success: true');
     assert(data.data?.user?.email === uniqueEmail, 'Expected matching email');
+    assert(Array.isArray(data.data?.permissions), 'Expected permissions array');
 
     const cookieInfo = extractCookiePair(setCookies);
     assert(cookieInfo, 'Expected Set-Cookie on login');
@@ -197,6 +199,7 @@ const main = async () => {
     const { status, data } = await requestJson('/auth/me', { cookie: activeCookie });
     assert(status === 200, `Expected 200, got ${status}`);
     assert(data.data?.user?.email === uniqueEmail, 'Expected matching user email');
+    assert(Array.isArray(data.data?.permissions), 'Expected permissions array');
     assert(data.data?.user?.password === undefined, 'Password must not be exposed');
   });
 

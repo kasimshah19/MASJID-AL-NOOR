@@ -151,3 +151,39 @@ masjid-al-noor/
    - Visit `/dashboard/member` while logged out → confirm redirect to `/login`; log in again and confirm redirect back to `/dashboard/member`.
    - Log out and log in with the seeded Admin account → confirm redirect to `/dashboard/admin`.
    - Visit `/dev/status` and `/dev/auth` (via the dev footer) to inspect live auth diagnostics.
+
+## Phase 3 RBAC
+
+### Permission Matrix (`server/src/config/permissions.js`)
+
+| Permission | ADMIN | IMAM | MEMBER |
+| :--- | :---: | :---: | :---: |
+| `DASHBOARD_VIEW` | ✓ | ✓ | ✓ |
+| `PROFILE_EDIT_OWN` | ✓ | ✓ | ✓ |
+| `PRAYER_VIEW` | ✓ | ✓ | ✓ |
+| `PRAYER_UPDATE` | ✓ | ✓ | ✗ |
+| `ANNOUNCEMENT_CREATE` | ✓ | ✓ | ✗ |
+| `ANNOUNCEMENT_DELETE_ANY` | ✓ | ✗ | ✗ |
+| `USERS_VIEW` | ✓ | ✗ | ✗ |
+| `USERS_MANAGE` | ✓ | ✗ | ✗ |
+| `ROLES_ASSIGN` | ✓ | ✗ | ✗ |
+| `SETTINGS_MANAGE` | ✓ | ✗ | ✗ |
+
+### Adding a New Permission or Role
+1. **Backend:** Add the key to `PERMISSIONS` and assign it in `ROLE_PERMISSIONS` inside `server/src/config/permissions.js`. Protect routes with `requirePermission(PERMISSIONS.YOUR_KEY)` (after `protect`).
+2. **New Role:** Add the role to `ROLES` in `server/src/config/constants.js`, add its permissions in `ROLE_PERMISSIONS`, and update `getDashboardPath` / `AppRouter.jsx` if it has a dedicated dashboard route.
+3. **Frontend UI:** Mirror only the permission string constant in `client/src/config/permissions.js` and wrap UI elements with `<Can permission={...}>` or routes with `<RoleRoute allowedRoles={[...]} />`. Real enforcement always happens on the server.
+
+## Phase 3 Testing Checklist
+
+1. **Automated API & RBAC Smoke Tests**
+   - Ensure the backend is running (`cd server && npm run dev`).
+   - Run `cd server && npm run test:smoke`, `npm run test:auth`, and `npm run test:rbac`. All checks must print `PASS`.
+   - Optional: walk through `server/requests/phase3.http` in VS Code REST Client.
+2. **Manual Browser Verification**
+   - Log in as Admin (`admin@masjidalnoor.com`), open **Users** (`/dashboard/admin/users`), and promote a Member account to **IMAM**.
+   - Log in as that Imam (in a private window) → confirm the sidebar shows **Prayer Times** and **Announcements** (not **Users** or **Masjid Settings**).
+   - Visit `/dashboard/admin` as Imam → confirm the **403 Access Denied** page renders.
+   - Log in as a Member and visit `/dashboard/admin` → confirm the **403 Access Denied** page renders.
+   - As Admin, deactivate a Member in `/dashboard/admin/users` → confirm that Member's next protected request logs them out (`401`).
+   - Visit `/dev/rbac` as Guest, Member, Imam, and Admin and run all 4 probes to confirm each shows `PASS`.
