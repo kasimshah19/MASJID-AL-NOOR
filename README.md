@@ -103,3 +103,21 @@ masjid-al-noor/
 - **Phase 7:** Madrasa (Classes, Students, Attendance & Teachers)
 - **Phase 8:** Notifications & Community Messaging
 - **Phase 9:** Testing, Hardening & Production Deployment
+
+## Phase 1 Testing Checklist
+
+1. **Seed Database (Idempotent)**
+   - Run `cd server && npm run seed` — confirm 1 Admin user, 1 `MasjidSettings`, 6 `PrayerTime` docs, and 3 `Announcement` docs are created.
+   - Run `npm run seed` a second time — confirm all items are reported as `skipped` with zero duplicates.
+   - Optional reset (preserves users): `npm run seed:reset`.
+2. **Start Backend & Run Smoke Tests**
+   - Terminal 1: `cd server && npm run dev`
+   - Terminal 2: `cd server && npm run test:smoke` — confirm all 7 checks print `PASS` and exit `0`.
+   - Optional: open `server/requests/phase1.http` in VS Code REST Client to test all endpoints and validation/404 error responses.
+3. **Verify Frontend Pages in Browser**
+   - Terminal 3: `cd client && npm run dev`
+   - Open `http://localhost:5173/`: confirm English & Arabic (`مسجد النور`) heading, tagline, welcome message, Next Upcoming Prayer card, and latest 3 announcements.
+   - Open `/prayer-times`: confirm 6 prayers in 12-hour AM/PM format with the next prayer row highlighted.
+   - Open `/announcements`: confirm category filters (`All`, `NOTICE`, `UPDATE`, `PROGRAM`), pinned badge, author name, and pagination controls.
+   - Open `/about` and `/contact`: confirm address, phone, email, and Google Maps link/fallback.
+   - Open `/dev/status` (via the footer `Dev` button in development): confirm all 4 checks (`API Health`, `Masjid Settings`, `Prayer Times`, `Announcements`) show `PASS` with HTTP status, response time, and raw JSON.

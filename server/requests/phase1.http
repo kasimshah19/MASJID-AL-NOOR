@@ -1,0 +1,32 @@
+@baseUrl = http://localhost:5000/api
+
+### 1. Health check
+GET {{baseUrl}}/health
+
+### 2. Masjid settings
+GET {{baseUrl}}/settings
+
+### 3. Prayer times + computed nextPrayer
+GET {{baseUrl}}/prayer-times
+
+### 4. Announcements (default pagination)
+GET {{baseUrl}}/announcements
+
+### 5. Announcements (filtered by category + pagination)
+GET {{baseUrl}}/announcements?page=1&limit=3&category=PROGRAM
+
+### 6. Single announcement (replace with a valid _id from step 4)
+@announcementId = 000000000000000000000000
+GET {{baseUrl}}/announcements/{{announcementId}}
+
+### 7. Error case: Invalid ObjectId (expects 400)
+GET {{baseUrl}}/announcements/invalid-object-id
+
+### 8. Error case: Invalid page=0 (expects 400)
+GET {{baseUrl}}/announcements?page=0
+
+### 9. Error case: Invalid limit=999 (expects 400)
+GET {{baseUrl}}/announcements?limit=999
+
+### 10. Error case: Unknown route (expects 404)
+GET {{baseUrl}}/unknown-endpoint

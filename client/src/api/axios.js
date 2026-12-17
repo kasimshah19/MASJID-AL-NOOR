@@ -8,4 +8,25 @@ const api = axios.create({
   withCredentials: true,
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isCanceled = axios.isCancel(error) || error.code === 'ERR_CANCELED';
+
+    const normalized = {
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        'An unexpected error occurred',
+      status: error.response?.status ?? null,
+      errors: Array.isArray(error.response?.data?.errors)
+        ? error.response.data.errors
+        : [],
+      isCanceled,
+    };
+
+    return Promise.reject(normalized);
+  }
+);
+
 export default api;

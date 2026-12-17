@@ -17,6 +17,8 @@ import AdminDashboard from '../pages/dashboard/admin/AdminDashboard.jsx';
 import ImamDashboard from '../pages/dashboard/imam/ImamDashboard.jsx';
 import MemberDashboard from '../pages/dashboard/member/MemberDashboard.jsx';
 
+import SystemCheck from '../pages/dev/SystemCheck.jsx';
+
 /**
  * Central application router configuration.
  */
@@ -30,6 +32,9 @@ const AppRouter = () => {
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
+          {import.meta.env.DEV && (
+            <Route path="/dev/status" element={<SystemCheck />} />
+          )}
         </Route>
 
         <Route element={<AuthLayout />}>

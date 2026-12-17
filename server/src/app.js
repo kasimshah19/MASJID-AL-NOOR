@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
+import { rateLimit } from 'express-rate-limit';
 
 import env from './config/env.js';
 import routes from './routes/index.js';
@@ -11,10 +12,13 @@ import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
 
+// Hide framework signature
+app.disable('x-powered-by');
+
 // Security headers
 app.use(helmet());
 
-// CORS configuration allowing frontend origin with credentials
+// Restrict CORS to configured client origin
 app.use(
   cors({
     origin: env.clientUrl,
@@ -22,18 +26,30 @@ app.use(
   })
 );
 
-// Request body and cookie parsers
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// General API rate limiter: 100 requests per 15 minutes per IP
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many requests from this IP, please try again after 15 minutes.',
+  },
+});
+
+// Request body and cookie parsers (10kb limit on JSON payloads)
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(cookieParser());
 
 // HTTP request logging in development only
-if (env.nodeEnv === 'development') {
+if (env.isDev) {
   app.use(morgan('dev'));
 }
 
-// Mount all API routes under /api
-app.use('/api', routes);
+// Mount rate-limited API routes under /api
+app.use('/api', apiLimiter, routes);
 
 // Handle unmatched routes and centralized errors
 app.use(notFound);

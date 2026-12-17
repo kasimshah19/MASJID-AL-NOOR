@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+@layer utilities {
+  .font-arabic {
+    font-family: 'Amiri', 'Noto Naskh Arabic', serif;
+  }
+}
+
+:where(a:any-link, button, summary, input, select):focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
