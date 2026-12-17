@@ -40,6 +40,16 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    passwordChangedAt: {
+      type: Date,
+    },
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
+    },
+    lastLoginAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -58,7 +68,12 @@ userSchema.index({ role: 1 });
 
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
+  const wasNew = this.isNew;
   this.password = await bcrypt.hash(this.password, BCRYPT_COST);
+  // Record passwordChangedAt only for existing accounts so prior JWT sessions expire immediately
+  if (!wasNew) {
+    this.passwordChangedAt = new Date();
+  }
 });
 
 /**

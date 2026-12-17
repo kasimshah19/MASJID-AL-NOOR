@@ -12,11 +12,13 @@ const errorHandler = (err, req, res, next) => {
   let statusCode = 500;
   let message = 'Internal Server Error';
   let errors;
+  let code;
 
   if (err instanceof ApiError) {
     statusCode = err.statusCode;
     message = err.message;
     errors = err.details;
+    code = err.code;
   } else if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
       statusCode = 413;
@@ -67,6 +69,10 @@ const errorHandler = (err, req, res, next) => {
     success: false,
     message,
   };
+
+  if (code) {
+    response.code = code;
+  }
 
   if (errors && errors.length > 0) {
     response.errors = errors;

@@ -7,7 +7,10 @@ import {
   useState,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { setUnauthorizedHandler } from '../api/axios.js';
+import {
+  setPasswordChangeRequiredHandler,
+  setUnauthorizedHandler,
+} from '../api/axios.js';
 import * as authApi from '../api/auth.api.js';
 import AuthContext from './authContext.js';
 
@@ -77,6 +80,16 @@ export const AuthProvider = ({ children }) => {
     });
     return unregister;
   }, [navigate, postAuthEvent]);
+
+  useEffect(() => {
+    const unregister = setPasswordChangeRequiredHandler(() => {
+      startTransition(() => {
+        setUser((prev) => (prev ? { ...prev, mustChangePassword: true } : prev));
+        navigate('/dashboard/profile?force=1', { replace: true });
+      });
+    });
+    return unregister;
+  }, [navigate]);
 
   const refreshUser = useCallback(async ({ signal } = {}) => {
     try {
@@ -162,6 +175,13 @@ export const AuthProvider = ({ children }) => {
     }
   }, [navigate, postAuthEvent]);
 
+  const updateUserLocally = useCallback((nextUser) => {
+    setUser((prev) => {
+      if (!prev) return nextUser || null;
+      return nextUser ? { ...prev, ...nextUser } : prev;
+    });
+  }, []);
+
   const hasPermission = useCallback(
     (permission) => Boolean(permission && permissions.includes(permission)),
     [permissions]
@@ -177,12 +197,14 @@ export const AuthProvider = ({ children }) => {
       user,
       permissions,
       isAuthenticated: Boolean(user),
+      mustChangePassword: Boolean(user?.mustChangePassword),
       loading,
       error,
       login,
       register,
       logout,
       refreshUser,
+      updateUserLocally,
       hasPermission,
       hasRole,
     }),
@@ -195,6 +217,7 @@ export const AuthProvider = ({ children }) => {
       register,
       logout,
       refreshUser,
+      updateUserLocally,
       hasPermission,
       hasRole,
     ]

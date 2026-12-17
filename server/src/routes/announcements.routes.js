@@ -3,6 +3,7 @@ import { PERMISSIONS } from '../config/permissions.js';
 import {
   optionalAuth,
   protect,
+  requirePasswordChangeResolved,
   requirePermission,
 } from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
@@ -38,6 +39,7 @@ router.get(
 router.post(
   '/',
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.ANNOUNCEMENT_CREATE),
   validate({ body: createAnnouncementSchema }),
   createAnnouncement
@@ -46,6 +48,7 @@ router.post(
 router.patch(
   '/:id',
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.ANNOUNCEMENT_EDIT_OWN),
   validate({ params: announcementIdParamsSchema, body: updateAnnouncementSchema }),
   updateAnnouncement
@@ -54,6 +57,7 @@ router.patch(
 router.delete(
   '/:id',
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.ANNOUNCEMENT_DELETE_ANY),
   validate({ params: announcementIdParamsSchema }),
   deleteAnnouncement

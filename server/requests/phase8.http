@@ -1,0 +1,137 @@
+@baseUrl = http://localhost:5000/api
+@memberEmail = member.phase8@test.local
+@memberPassword = MemberPass123!
+@adminEmail = admin@masjidalnoor.com
+@adminPassword = ChangeMe@123
+
+### 1. Login as Member
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{memberEmail}}",
+  "password": "{{memberPassword}}"
+}
+
+### 2. Guest GET /profile -> 401
+GET {{baseUrl}}/profile
+
+### 3. Member GET /profile -> 200
+GET {{baseUrl}}/profile
+
+### 4. Member PATCH /profile (valid) -> 200
+PATCH {{baseUrl}}/profile
+Content-Type: application/json
+
+{
+  "name": "Phase 8 Member",
+  "phone": "+91 98765 00001"
+}
+
+### 5. Member PATCH /profile (reject email/role) -> 400
+PATCH {{baseUrl}}/profile
+Content-Type: application/json
+
+{
+  "email": "hacked@example.com",
+  "role": "ADMIN"
+}
+
+### 6. Member PATCH /profile (empty) -> 400
+PATCH {{baseUrl}}/profile
+Content-Type: application/json
+
+{}
+
+### 7. Change password wrong current -> 400
+PATCH {{baseUrl}}/profile/password
+Content-Type: application/json
+
+{
+  "currentPassword": "WrongPassword1",
+  "newPassword": "NewPassword99!"
+}
+
+### 8. Change password weak new -> 400
+PATCH {{baseUrl}}/profile/password
+Content-Type: application/json
+
+{
+  "currentPassword": "{{memberPassword}}",
+  "newPassword": "weak"
+}
+
+### 9. Change password same as current -> 400
+PATCH {{baseUrl}}/profile/password
+Content-Type: application/json
+
+{
+  "currentPassword": "{{memberPassword}}",
+  "newPassword": "{{memberPassword}}"
+}
+
+### 10. Change password valid -> 200 (issues fresh cookie; old cookies invalidated on next check)
+PATCH {{baseUrl}}/profile/password
+Content-Type: application/json
+
+{
+  "currentPassword": "{{memberPassword}}",
+  "newPassword": "UpdatedPass2026!"
+}
+
+### 11. Login as Admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### 12. Admin creates a user with server-generated temp password -> 201
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "Temp User Phase 8",
+  "email": "temp.phase8@test.local",
+  "role": "IMAM",
+  "phone": "+91 98765 12345"
+}
+
+### 13. Admin create user duplicate email -> 409
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "Duplicate User",
+  "email": "temp.phase8@test.local",
+  "role": "MEMBER"
+}
+
+### 14. Admin create user with client password or invalid role -> 400
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "Bad Create",
+  "email": "bad.create@test.local",
+  "role": "SUPERADMIN",
+  "password": "ClientPassword1!"
+}
+
+### 15. Admin PATCH /users/:id details
+PATCH {{baseUrl}}/users/REPLACE_USER_ID
+Content-Type: application/json
+
+{
+  "name": "Updated Imam Name",
+  "phone": ""
+}
+
+### 16. Admin POST /users/:id/reset-password (own admin id -> 400; other user -> 200)
+POST {{baseUrl}}/users/REPLACE_USER_ID/reset-password
+
+### 17. Forced password change test (after logging in with temporaryPassword):
+# Protected calls like GET /profile or GET /announcements?mine=true return 403 PASSWORD_CHANGE_REQUIRED
+# Allowed: GET /auth/me, POST /auth/logout, PATCH /profile/password

@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Megaphone,
   Settings,
+  User,
   Users,
 } from 'lucide-react';
 import { PERMISSIONS, ROLE_VALUES } from './permissions.js';
@@ -50,6 +51,13 @@ export const DASHBOARD_NAVIGATION = Object.freeze([
     path: '/dashboard/settings',
     icon: Settings,
     requiredPermission: PERMISSIONS.SETTINGS_MANAGE,
+  },
+  {
+    key: 'profile',
+    label: 'Profile',
+    path: '/dashboard/profile',
+    icon: User,
+    requiredRoles: ROLE_VALUES,
   },
 ]);
 

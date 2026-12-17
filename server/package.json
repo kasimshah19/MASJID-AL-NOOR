@@ -15,6 +15,7 @@
     "test:prayer": "node scripts/prayer.smoke.test.js",
     "test:announcements": "node scripts/announcements.smoke.test.js",
     "test:settings": "node scripts/settings.smoke.test.js",
+    "test:profile": "node scripts/profile.smoke.test.js",
     "test:unit": "node --test tests/*.test.js"
   },
   "keywords": [

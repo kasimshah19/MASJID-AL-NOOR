@@ -66,6 +66,16 @@ const getExpectedOutcome = (probeKey, role, permissionParam) => {
       return role === ROLES.ADMIN
         ? { status: 404, label: '404 (Authorized, ID not found)' }
         : { status: 403, label: '403 (Forbidden)' };
+    case 'profilePatchInvalid':
+      return { status: 400, label: '400 (Authenticated, invalid body rejected)' };
+    case 'userCreateInvalid':
+      return role === ROLES.ADMIN
+        ? { status: 400, label: '400 (Authorized, invalid body rejected)' }
+        : { status: 403, label: '403 (Forbidden)' };
+    case 'userResetMissing':
+      return role === ROLES.ADMIN
+        ? { status: 404, label: '404 (Authorized, ID not found)' }
+        : { status: 403, label: '403 (Forbidden)' };
     default:
       return { status: 200, label: '200' };
   }
@@ -126,6 +136,26 @@ const RbacCheck = () => {
       label: 'Announcement Delete DELETE (Non-existent ID)',
       method: 'DELETE',
       path: '/announcements/000000000000000000000000',
+    },
+    {
+      key: 'profilePatchInvalid',
+      label: 'Profile PATCH (Safe Invalid Body)',
+      method: 'PATCH',
+      path: '/profile',
+      data: { email: 'probe@example.com' },
+    },
+    {
+      key: 'userCreateInvalid',
+      label: 'User Create POST (Safe Invalid Body)',
+      method: 'POST',
+      path: '/users',
+      data: { name: 'A' },
+    },
+    {
+      key: 'userResetMissing',
+      label: 'User Password Reset POST (Non-existent ID)',
+      method: 'POST',
+      path: '/users/000000000000000000000000/reset-password',
     },
   ];
 

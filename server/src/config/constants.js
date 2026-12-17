@@ -48,3 +48,14 @@ export const DB_STATES = Object.freeze({
 });
 
 export const COOKIE_NAME = 'masjid_token';
+
+export const ERROR_CODES = Object.freeze({
+  PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',
+});
+
+export const USER_SORT_FIELDS = Object.freeze([
+  'createdAt',
+  'name',
+  'role',
+  'lastLoginAt',
+]);

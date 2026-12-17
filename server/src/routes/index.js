@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import env from '../config/env.js';
 import { DB_STATES } from '../config/constants.js';
 import authRoutes from './auth.routes.js';
+import profileRoutes from './profile.routes.js';
 import usersRoutes from './users.routes.js';
 import settingsRoutes from './settings.routes.js';
 import prayerTimesRoutes from './prayerTimes.routes.js';
@@ -33,6 +34,7 @@ router.get('/health', (_req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/profile', profileRoutes);
 router.use('/users', usersRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/prayer-times', prayerTimesRoutes);

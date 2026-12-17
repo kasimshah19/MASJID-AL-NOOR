@@ -32,6 +32,12 @@ export const dashboardRoutes = [
                   import('../pages/dashboard/admin/AdminUsers.jsx')
                 ),
               },
+              {
+                path: 'admin/users/:id',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/admin/AdminUserDetail.jsx')
+                ),
+              },
             ],
           },
           {
@@ -99,6 +105,12 @@ export const dashboardRoutes = [
                 path: 'member',
                 element: lazyRoute(() =>
                   import('../pages/dashboard/member/MemberDashboard.jsx')
+                ),
+              },
+              {
+                path: 'profile',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/Profile.jsx')
                 ),
               },
             ],

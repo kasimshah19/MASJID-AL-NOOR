@@ -1,25 +1,34 @@
 import { Router } from 'express';
 import { PERMISSIONS } from '../config/permissions.js';
-import { protect, requirePermission } from '../middleware/auth.js';
+import {
+  protect,
+  requirePasswordChangeResolved,
+  requirePermission,
+} from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 import {
+  createUserSchema,
   listUsersQuerySchema,
   updateRoleSchema,
   updateStatusSchema,
+  updateUserDetailsSchema,
   userIdParamsSchema,
 } from '../validators/user.validator.js';
 import {
+  createUser,
   getUserById,
   getUserStats,
   getUsers,
+  patchUserDetails,
+  resetUserPassword,
   updateUserRole,
   updateUserStatus,
 } from '../controllers/users.controller.js';
 
 const router = Router();
 
-// All user management routes require authentication first
-router.use(protect);
+// All user management routes require authentication and resolved temporary-password checks first
+router.use(protect, requirePasswordChangeResolved);
 
 router.get(
   '/',
@@ -30,11 +39,25 @@ router.get(
 
 router.get('/stats', requirePermission(PERMISSIONS.USERS_VIEW), getUserStats);
 
+router.post(
+  '/',
+  requirePermission(PERMISSIONS.USERS_MANAGE, PERMISSIONS.ROLES_ASSIGN),
+  validate({ body: createUserSchema }),
+  createUser
+);
+
 router.get(
   '/:id',
   requirePermission(PERMISSIONS.USERS_VIEW),
   validate({ params: userIdParamsSchema }),
   getUserById
+);
+
+router.patch(
+  '/:id',
+  requirePermission(PERMISSIONS.USERS_MANAGE),
+  validate({ params: userIdParamsSchema, body: updateUserDetailsSchema }),
+  patchUserDetails
 );
 
 router.patch(
@@ -49,6 +72,13 @@ router.patch(
   requirePermission(PERMISSIONS.USERS_MANAGE),
   validate({ params: userIdParamsSchema, body: updateStatusSchema }),
   updateUserStatus
+);
+
+router.post(
+  '/:id/reset-password',
+  requirePermission(PERMISSIONS.USERS_MANAGE),
+  validate({ params: userIdParamsSchema }),
+  resetUserPassword
 );
 
 export default router;

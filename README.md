@@ -275,3 +275,35 @@ masjid-al-noor/
    - `cd client && npx playwright install chromium`
    - With both servers running, run `cd client && npm run test:responsive` and review generated screenshots in `client/screenshots/`.
 4. **Manual Browser & Lighthouse Check:** Verify Hero (`100svh`), transparent-to-solid navbar, mobile drawer (`Escape` + focus trap), Contact map behavior, Admin edits on `/dashboard/settings`, Imam/Member `403`, and Mobile Lighthouse scores on Home.
+
+## Phase 8 Profile and User Management
+
+### Profile & User Endpoints
+
+| Method | Path | Access | Notes |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/profile` | `DASHBOARD_VIEW` | Returns own user with `createdAt`, `lastLoginAt`, `role`, and computed `permissions`. |
+| `PATCH` | `/api/profile` | `PROFILE_EDIT_OWN` | Updates own `name` and/or `phone`. Rejects `email`, `role`, `isActive` (`400`). No-op skips DB write & audit log. |
+| `PATCH` | `/api/profile/password` | `PROFILE_EDIT_OWN` | Rate-limited (`authLimiter`). Verifies `currentPassword` (returns `400` inline error without logout), clears `mustChangePassword`, sets `passwordChangedAt`, and re-issues auth cookie. |
+| `POST` | `/api/users` | `USERS_MANAGE` + `ROLES_ASSIGN` | Admin creates user with server-generated 12-char temporary password (`Cache-Control: no-store`, shown once, `mustChangePassword: true`). |
+| `GET` | `/api/users` | `USERS_VIEW` | Supports whitelisted sorting (`createdAt`, `name`, `role`, `lastLoginAt`) + search/filter/pagination. |
+| `GET` | `/api/users/:id` | `USERS_VIEW` | Includes `announcementsCount`, `lastLoginAt`, `passwordChangedAt`, `mustChangePassword`. |
+| `PATCH` | `/api/users/:id` | `USERS_MANAGE` | Edits target `name`/`phone`. Email and role cannot be edited here. |
+| `POST` | `/api/users/:id/reset-password` | `USERS_MANAGE` | Resets another user's password (`400` for own ID), sets `passwordChangedAt` + `mustChangePassword: true`, and returns temporary password once (`Cache-Control: no-store`). |
+
+### Session Invalidation & Temporary Password Security
+- **Stateless JWT Session Invalidation:** `User.passwordChangedAt` is stamped inside the `pre('save')` password hook whenever an existing account's password changes or is reset. `protect` compares JWT `iat` (seconds) against `Math.floor(passwordChangedAt.getTime() / 1000)` on every request so older sessions across all other browsers/devices receive `401`, while a password change from the active device issues a fresh cookie seamlessly.
+- **Temporary Password Onboarding:** Generated exclusively with `crypto.randomInt` (12 chars, excluding ambiguous glyphs `0/O/o/1/l/I`), never logged or stored in plaintext. Accounts with `mustChangePassword: true` receive `403 PASSWORD_CHANGE_REQUIRED` on protected APIs (except `/api/auth/me`, `/api/auth/logout`, `/api/profile/password`) and are isolated to `/dashboard/profile?force=1` until rotated.
+
+## Phase 8 Testing Checklist
+
+1. **Backend Unit & Smoke Suites:**
+   - Ensure backend is running (`cd server && npm run dev`).
+   - Run `npm run test:unit`, `npm run test:smoke`, `npm run test:auth`, `npm run test:rbac`, `npm run test:prayer`, `npm run test:announcements`, `npm run test:settings`, and `npm run test:profile`.
+2. **Frontend Tests, Lint & Build:**
+   - `cd client && npm run lint && npm run test && npm run build`.
+   - With both servers running, verify responsiveness (`npm run test:responsive`) across `320px–1440px`.
+3. **Manual Multi-Window Browser Flow:**
+   - Log in as the same user in two windows → change password in Window A → confirm Window B logs out on next protected action while Window A stays authenticated.
+   - As Admin, create a user on `/dashboard/admin/users` → copy the one-time temporary password → log in as that user in Incognito → verify forced redirect to `/dashboard/profile?force=1` and unlock to role dashboard after setting a new password.
+   - Reset that user's password as Admin and verify the active session invalidates (`401`).

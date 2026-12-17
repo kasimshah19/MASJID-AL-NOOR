@@ -46,6 +46,10 @@ const Login = () => {
 
     try {
       const user = await login(values);
+      if (user?.mustChangePassword) {
+        navigate('/dashboard/profile?force=1', { replace: true });
+        return;
+      }
       const fallback = getDashboardPath(user?.role);
       const target = getSafeRedirect(rawFrom, fallback);
       navigate(target, { replace: true });

@@ -20,6 +20,21 @@ export const getUserById = async (id, { signal } = {}) => {
   return data.data.user;
 };
 
+export const createUser = async (payload) => {
+  const { data } = await api.post('/users', payload);
+  return data.data;
+};
+
+export const updateUserDetails = async (id, payload) => {
+  const { data } = await api.patch(`/users/${id}`, payload);
+  return data.data.user;
+};
+
+export const resetUserPassword = async (id) => {
+  const { data } = await api.post(`/users/${id}/reset-password`);
+  return data.data;
+};
+
 export const updateUserRole = async (id, role) => {
   const { data } = await api.patch(`/users/${id}/role`, { role });
   return data.data.user;

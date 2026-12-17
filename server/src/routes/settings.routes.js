@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import env from '../config/env.js';
 import { PERMISSIONS } from '../config/permissions.js';
-import { protect, requirePermission } from '../middleware/auth.js';
+import { protect, requirePasswordChangeResolved, requirePermission } from '../middleware/auth.js';
 import { uploadSingleImage } from '../middleware/upload.js';
 import validate from '../middleware/validate.js';
 import {
@@ -35,6 +35,7 @@ router.get('/', getSettings);
 router.get(
   '/admin-meta',
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.SETTINGS_MANAGE),
   getSettingsAdminMeta
 );
@@ -42,6 +43,7 @@ router.get(
 router.patch(
   '/',
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.SETTINGS_MANAGE),
   validate({ body: updateSettingsSchema }),
   updateSettings
@@ -51,6 +53,7 @@ router.post(
   '/images/:kind',
   uploadLimiter,
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.SETTINGS_MANAGE),
   validate({ params: imageKindParamsSchema }),
   uploadSingleImage,
@@ -61,6 +64,7 @@ router.delete(
   '/images/:kind',
   uploadLimiter,
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.SETTINGS_MANAGE),
   validate({ params: imageKindParamsSchema }),
   removeSettingsImage

@@ -62,6 +62,15 @@ export const loginUser = async ({ email, password }) => {
     );
   }
 
+  const loginTime = new Date();
+  // Fire-and-forget update safely wrapped so logging login timestamp can never break authentication
+  try {
+    await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: loginTime } });
+    user.lastLoginAt = loginTime;
+  } catch {
+    // Best-effort only
+  }
+
   const token = signToken(user._id);
   const safeUser = user.toJSON();
   return {

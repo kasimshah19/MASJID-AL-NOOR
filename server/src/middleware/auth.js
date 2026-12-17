@@ -1,4 +1,4 @@
-import { COOKIE_NAME, ROLE_VALUES } from '../config/constants.js';
+import { COOKIE_NAME, ERROR_CODES, ROLE_VALUES } from '../config/constants.js';
 import {
   PERMISSION_VALUES,
   hasAnyRole,
@@ -8,6 +8,50 @@ import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { clearAuthCookie } from '../utils/cookie.js';
 import { verifyToken } from '../utils/token.js';
+
+/**
+ * Check whether a JWT `iat` (in seconds) predates the user's last password change.
+ * Stateless JWTs cannot be individually revoked without a blacklist; storing `passwordChangedAt`
+ * invalidates all older tokens across other devices on the next request.
+ * Truncating to whole seconds aligns with JWT's 1-second `iat` resolution (up to 1s tolerance
+ * within the same second so freshly re-issued tokens are never falsely rejected).
+ */
+export const isTokenInvalidatedByPasswordChange = (user, tokenIat) => {
+  if (!user?.passwordChangedAt) return false;
+  if (typeof tokenIat !== 'number') return true;
+  const changedAtSeconds = Math.floor(user.passwordChangedAt.getTime() / 1000);
+  return tokenIat < changedAtSeconds;
+};
+
+const PASSWORD_CHANGE_ALLOWLIST = [
+  { method: 'GET', path: '/api/auth/me' },
+  { method: 'POST', path: '/api/auth/logout' },
+  { method: 'PATCH', path: '/api/profile/password' },
+];
+
+const isAllowedDuringForcedPasswordChange = (req) => {
+  const fullPath = `${req.baseUrl || ''}${req.path || ''}`.replace(/\/+$/, '');
+  const method = String(req.method || '').toUpperCase();
+  return PASSWORD_CHANGE_ALLOWLIST.some(
+    (entry) => entry.method === method && entry.path === fullPath
+  );
+};
+
+/**
+ * Enforce temporary-password rotation before accessing protected application features.
+ * Must run right after `protect` on protected routers/routes.
+ */
+export const requirePasswordChangeResolved = (req, _res, next) => {
+  if (req.user?.mustChangePassword && !isAllowedDuringForcedPasswordChange(req)) {
+    return next(
+      ApiError.forbidden(
+        'You must change your temporary password first',
+        ERROR_CODES.PASSWORD_CHANGE_REQUIRED
+      )
+    );
+  }
+  return next();
+};
 
 /**
  * Protect routes by verifying the httpOnly JWT cookie and loading a fresh user from DB.
@@ -28,7 +72,11 @@ export const protect = async (req, res, next) => {
   }
 
   const user = await User.findById(payload.sub);
-  if (!user || !user.isActive) {
+  if (
+    !user ||
+    !user.isActive ||
+    isTokenInvalidatedByPasswordChange(user, payload.iat)
+  ) {
     clearAuthCookie(res);
     return next(ApiError.unauthorized('Session expired. Please log in again.'));
   }
@@ -52,7 +100,12 @@ export const optionalAuth = async (req, _res, next) => {
   try {
     const payload = verifyToken(token);
     const user = await User.findById(payload.sub);
-    req.user = user && user.isActive ? user : null;
+    req.user =
+      user &&
+      user.isActive &&
+      !isTokenInvalidatedByPasswordChange(user, payload.iat)
+        ? user
+        : null;
   } catch {
     req.user = null;
   }

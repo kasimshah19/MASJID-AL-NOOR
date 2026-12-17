@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { ROLES } from '../config/constants.js';
 import { PERMISSION_VALUES, hasPermission } from '../config/permissions.js';
-import { authorize, protect } from '../middleware/auth.js';
+import { authorize, protect, requirePasswordChangeResolved } from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 
 const router = Router();
@@ -11,7 +11,7 @@ const permissionParamsSchema = z.object({
   permission: z.enum(PERMISSION_VALUES),
 });
 
-router.use(protect);
+router.use(protect, requirePasswordChangeResolved);
 
 router.get('/rbac/authenticated', (req, res) => {
   res.status(200).json({

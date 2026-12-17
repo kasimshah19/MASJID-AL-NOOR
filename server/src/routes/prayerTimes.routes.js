@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { PERMISSIONS } from '../config/permissions.js';
-import { protect, requirePermission } from '../middleware/auth.js';
+import { protect, requirePasswordChangeResolved, requirePermission } from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 import {
   bulkUpdatePrayerTimesSchema,
@@ -21,6 +21,7 @@ router.get('/', getPrayerTimes);
 router.put(
   '/',
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.PRAYER_UPDATE),
   validate({ body: bulkUpdatePrayerTimesSchema }),
   updateAllPrayerTimes
@@ -29,6 +30,7 @@ router.put(
 router.patch(
   '/:name',
   protect,
+  requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.PRAYER_UPDATE),
   validate({ params: prayerNameParamSchema, body: updatePrayerTimeSchema }),
   updateSinglePrayerTime

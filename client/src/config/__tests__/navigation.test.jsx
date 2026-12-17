@@ -6,7 +6,7 @@ import { renderWithProviders } from '../../test/test-utils.jsx';
 import DashboardLayout from '../../layouts/DashboardLayout.jsx';
 
 describe('Dashboard sidebar navigation filtering', () => {
-  it('shows only Overview for MEMBER', () => {
+  it('shows Overview and Profile for MEMBER', () => {
     renderWithProviders(null, {
       user: { _id: '1', name: 'Member User', role: ROLES.MEMBER },
       route: '/dashboard/member',
@@ -18,13 +18,14 @@ describe('Dashboard sidebar navigation filtering', () => {
     });
 
     expect(screen.getByRole('link', { name: 'Overview' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Prayer Times' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Announcements' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Masjid Settings' })).not.toBeInTheDocument();
   });
 
-  it('shows Overview, Prayer Times, and Announcements for IMAM', () => {
+  it('shows Overview, Prayer Times, Announcements, and Profile for IMAM', () => {
     renderWithProviders(null, {
       user: { _id: '2', name: 'Imam User', role: ROLES.IMAM },
       route: '/dashboard/imam',
@@ -38,6 +39,7 @@ describe('Dashboard sidebar navigation filtering', () => {
     expect(screen.getByRole('link', { name: 'Overview' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Prayer Times' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Announcements' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Masjid Settings' })).not.toBeInTheDocument();
   });
@@ -58,5 +60,6 @@ describe('Dashboard sidebar navigation filtering', () => {
     expect(screen.getByRole('link', { name: 'Announcements' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Masjid Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument();
   });
 });

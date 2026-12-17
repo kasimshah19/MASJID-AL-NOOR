@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ROLE_VALUES } from '../config/constants.js';
+import { ROLE_VALUES, USER_SORT_FIELDS } from '../config/constants.js';
 import { objectIdSchema, paginationQuerySchema } from './common.validator.js';
 
 export const registerSchema = z
@@ -35,7 +35,46 @@ export const listUsersQuerySchema = paginationQuerySchema.extend({
     .enum(['true', 'false'])
     .transform((val) => val === 'true')
     .optional(),
+  sort: z.enum(USER_SORT_FIELDS).default('createdAt'),
+  order: z.enum(['asc', 'desc']).default('desc'),
 });
+
+export const createUserSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Name must be at least 2 characters')
+      .max(60, 'Name cannot exceed 60 characters'),
+    email: z.string().trim().toLowerCase().email('Please provide a valid email address'),
+    role: z.enum(ROLE_VALUES),
+    phone: z
+      .string()
+      .trim()
+      .max(30, 'Phone cannot exceed 30 characters')
+      .optional(),
+  })
+  .strict();
+
+export const updateUserDetailsSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Name must be at least 2 characters')
+      .max(60, 'Name cannot exceed 60 characters')
+      .optional(),
+    phone: z
+      .string()
+      .trim()
+      .max(30, 'Phone cannot exceed 30 characters')
+      .optional(),
+  })
+  .strict()
+  .refine((data) => data.name !== undefined || data.phone !== undefined, {
+    message: 'At least one field must be provided',
+    path: ['name'],
+  });
 
 export const updateRoleSchema = z
   .object({
