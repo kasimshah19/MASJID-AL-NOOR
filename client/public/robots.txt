@@ -5,4 +5,4 @@ Disallow: /login
 Disallow: /register
 Disallow: /dev
 
-Sitemap: https://YOUR-DOMAIN.example/sitemap.xml
+Sitemap: https://masjid-al-noor-dun.vercel.app/sitemap.xml
