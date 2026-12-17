@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { setUnauthorizedHandler } from '../api/axios.js';
 import * as authApi from '../api/auth.api.js';
@@ -73,10 +73,14 @@ export const AuthProvider = ({ children }) => {
     try {
       await authApi.logout();
     } finally {
-      setUser(null);
-      setError(null);
+      // Batch user clearing with React Router v7's transition-based navigate so ProtectedRoute never intercepts
+      startTransition(() => {
+        setUser(null);
+        setError(null);
+        navigate('/', { replace: true });
+      });
     }
-  }, []);
+  }, [navigate]);
 
   const value = useMemo(
     () => ({
