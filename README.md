@@ -2,6 +2,11 @@
 
 A modular Masjid Management & Information System built on the MERN stack.
 
+## Live Deployment
+
+- **Frontend (Vercel):** https://masjid-al-noor-dun.vercel.app/
+- **Backend API (Render):** https://masjid-al-noor.onrender.com (Health Check: https://masjid-al-noor.onrender.com/api/health)
+
 ## Tech Stack
 
 - **Frontend:** React (Vite, JavaScript), Tailwind CSS v4 (`@tailwindcss/vite`), React Router, Axios
