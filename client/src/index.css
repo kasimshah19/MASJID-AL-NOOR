@@ -101,29 +101,15 @@
   .shadow-glass {
     box-shadow: var(--shadow-glass);
   }
-
-  .cv-auto {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 480px;
-  }
 }
 
-/* Smooth one-shot hero settle and reveal animations opted-in only when motion is allowed */
+/* Smooth one-shot hero Ken Burns zoom and scroll reveal animations (opted-in only when motion is allowed) */
 @keyframes heroZoomSettle {
   from {
-    transform: scale(1.06);
+    transform: scale(1.05);
   }
   to {
     transform: scale(1);
-  }
-}
-
-@keyframes gentleSettle {
-  from {
-    transform: translateY(10px);
-  }
-  to {
-    transform: translateY(0);
   }
 }
 
@@ -146,6 +132,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .hero-bg-motion {
+    animation: heroZoomSettle 14s ease-out forwards;
+    will-change: transform;
+  }
+
   .reveal-pending {
     opacity: 0;
     transform: translateY(14px);
