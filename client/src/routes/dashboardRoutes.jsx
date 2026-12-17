@@ -41,18 +41,37 @@ export const dashboardRoutes = [
             ],
           },
           {
+            element: (
+              <RoleRoute allowedPermissions={[PERMISSIONS.ANNOUNCEMENT_CREATE]} />
+            ),
+            children: [
+              {
+                path: 'announcements',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/DashboardAnnouncements.jsx')
+                ),
+              },
+              {
+                path: 'announcements/new',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/DashboardAnnouncementForm.jsx')
+                ),
+              },
+              {
+                path: 'announcements/:id/edit',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/DashboardAnnouncementForm.jsx')
+                ),
+              },
+            ],
+          },
+          {
             element: <RoleRoute allowedRoles={[ROLES.IMAM, ROLES.ADMIN]} />,
             children: [
               {
                 path: 'imam',
                 element: lazyRoute(() =>
                   import('../pages/dashboard/imam/ImamDashboard.jsx')
-                ),
-              },
-              {
-                path: 'announcements',
-                element: lazyRoute(() =>
-                  import('../pages/dashboard/DashboardAnnouncements.jsx')
                 ),
               },
             ],

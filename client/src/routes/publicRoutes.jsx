@@ -17,6 +17,10 @@ export const createPublicRoutes = (extraChildren = []) => [
         path: '/announcements',
         element: lazyRoute(() => import('../pages/public/Announcements.jsx')),
       },
+      {
+        path: '/announcements/:id',
+        element: lazyRoute(() => import('../pages/public/AnnouncementDetail.jsx')),
+      },
       { path: '/about', element: lazyRoute(() => import('../pages/public/About.jsx')) },
       { path: '/contact', element: lazyRoute(() => import('../pages/public/Contact.jsx')) },
       ...extraChildren,

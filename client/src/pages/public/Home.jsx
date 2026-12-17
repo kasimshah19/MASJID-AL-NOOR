@@ -2,19 +2,20 @@ import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { getSettings } from '../../api/settings.api.js';
 import { getPrayerTimes } from '../../api/prayerTimes.api.js';
-import { getAnnouncements } from '../../api/announcements.api.js';
+import { list as listAnnouncements } from '../../api/announcements.api.js';
 import { DAILY_PRAYER_ORDER, PRAYERS } from '../../config/permissions.js';
 import useFetch from '../../hooks/useFetch.js';
 import useCountdown from '../../hooks/useCountdown.js';
 import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import { getPrayerLabel } from '../../utils/prayerLabels.js';
+import { formatDate } from '../../utils/formatDate.js';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import ErrorMessage from '../../components/ui/ErrorMessage.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import AnnouncementBadge from '../../components/public/AnnouncementBadge.jsx';
-import { formatCountdown, formatDate, formatTime12h } from '../../utils/formatTime.js';
+import { formatCountdown, formatTime12h } from '../../utils/formatTime.js';
 
 const Home = () => {
   useDocumentTitle('Home');
@@ -22,13 +23,22 @@ const Home = () => {
   const fetchSettings = useCallback(({ signal }) => getSettings({ signal }), []);
   const fetchPrayers = useCallback(({ signal }) => getPrayerTimes({ signal }), []);
   const fetchLatestAnnouncements = useCallback(
-    ({ signal }) => getAnnouncements({ page: 1, limit: 3 }, { signal }),
+    ({ signal }) => listAnnouncements({ page: 1, limit: 3 }, { signal }),
+    []
+  );
+  const fetchUpcomingPrograms = useCallback(
+    ({ signal }) =>
+      listAnnouncements(
+        { page: 1, limit: 3, upcoming: 'true', sort: 'eventDate' },
+        { signal }
+      ),
     []
   );
 
   const settingsState = useFetch(fetchSettings, []);
   const prayersState = useFetch(fetchPrayers, []);
   const announcementsState = useFetch(fetchLatestAnnouncements, []);
+  const programsState = useFetch(fetchUpcomingPrograms, []);
 
   const settings = settingsState.data;
   const prayerData = prayersState.data;
@@ -48,6 +58,7 @@ const Home = () => {
   }).filter(Boolean);
 
   const announcements = announcementsState.data?.data || [];
+  const upcomingPrograms = programsState.data?.data || [];
 
   return (
     <div className="space-y-8">
@@ -223,26 +234,75 @@ const Home = () => {
           <ul className="grid gap-4 sm:grid-cols-3">
             {announcements.map((item) => (
               <li key={item._id}>
-                <Card className="h-full flex flex-col justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <AnnouncementBadge category={item.category} />
-                      {item.isPinned && <Badge variant="primary">Pinned</Badge>}
+                <Link
+                  to={`/announcements/${item._id}`}
+                  className="block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                >
+                  <Card
+                    className={`h-full flex flex-col justify-between gap-4 transition-colors hover:border-primary-300 ${
+                      item.isPinned ? 'border-accent-300 bg-accent-50/40' : ''
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <AnnouncementBadge category={item.category} />
+                        {item.isPinned && <Badge variant="primary">Pinned</Badge>}
+                      </div>
+                      <h3 className="text-base font-bold text-ink">{item.title}</h3>
+                      <p className="text-sm text-ink-muted line-clamp-3">{item.content}</p>
                     </div>
-                    <h3 className="text-base font-bold text-ink">{item.title}</h3>
-                    <p className="text-sm text-ink-muted line-clamp-3">{item.content}</p>
-                  </div>
 
-                  <div className="pt-3 border-t border-border text-xs text-ink-muted flex items-center justify-between gap-2">
-                    <span>{item.author?.name || 'Masjid Admin'}</span>
-                    <span>{formatDate(item.createdAt)}</span>
-                  </div>
-                </Card>
+                    <div className="pt-3 border-t border-border text-xs text-ink-muted flex items-center justify-between gap-2">
+                      <span>{item.author?.name || 'Masjid Admin'}</span>
+                      <span>{formatDate(item.createdAt)}</span>
+                    </div>
+                  </Card>
+                </Link>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {upcomingPrograms.length > 0 && (
+        <section aria-labelledby="upcoming-programs-heading" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="upcoming-programs-heading" className="text-lg font-bold text-ink">
+              Upcoming Programs
+            </h2>
+            <Link
+              to="/announcements?upcoming=true"
+              className="text-sm font-medium text-primary-700 hover:underline"
+            >
+              View programs
+            </Link>
+          </div>
+
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {upcomingPrograms.map((program) => (
+              <li key={program._id}>
+                <Link
+                  to={`/announcements/${program._id}`}
+                  className="block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                >
+                  <Card className="h-full border-primary-200 bg-primary-50/40 space-y-2 hover:border-primary-300 transition-colors">
+                    <div className="flex items-center justify-between gap-2">
+                      <AnnouncementBadge category={program.category} />
+                      <span className="text-xs font-semibold text-primary-800">
+                        {formatDate(program.eventDate)}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-ink">{program.title}</h3>
+                    <p className="text-xs text-ink-muted line-clamp-2">
+                      {program.content}
+                    </p>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 };

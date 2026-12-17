@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { Check, Clock } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, Clock, Megaphone, Plus } from 'lucide-react';
 import useAuth from '../../hooks/useAuth.js';
 import useFetch from '../../hooks/useFetch.js';
 import useCountdown from '../../hooks/useCountdown.js';
@@ -7,8 +8,11 @@ import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import { PERMISSIONS } from '../../config/permissions.js';
 import { getUserStats } from '../../api/users.api.js';
 import { getPrayerTimes } from '../../api/prayerTimes.api.js';
+import { list as listAnnouncements } from '../../api/announcements.api.js';
 import { getPrayerLabel } from '../../utils/prayerLabels.js';
+import { formatDate } from '../../utils/formatDate.js';
 import { formatCountdown, formatTime12h } from '../../utils/formatTime.js';
+import AnnouncementBadge from '../public/AnnouncementBadge.jsx';
 import Can from '../auth/Can.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
 import Card from '../ui/Card.jsx';
@@ -23,8 +27,10 @@ const PERMISSION_LABELS = {
   [PERMISSIONS.PROFILE_EDIT_OWN]: 'Manage your own profile details (Phase 8)',
   [PERMISSIONS.PRAYER_VIEW]: 'View daily prayer and Jumuah schedules',
   [PERMISSIONS.PRAYER_UPDATE]: 'Update Azaan and Jamaat timings',
-  [PERMISSIONS.ANNOUNCEMENT_CREATE]: 'Publish community announcements (Phase 6)',
-  [PERMISSIONS.ANNOUNCEMENT_DELETE_ANY]: 'Moderate or delete any announcement (Phase 6)',
+  [PERMISSIONS.ANNOUNCEMENT_CREATE]: 'Publish community announcements',
+  [PERMISSIONS.ANNOUNCEMENT_EDIT_OWN]: 'Edit your own announcements',
+  [PERMISSIONS.ANNOUNCEMENT_EDIT_ANY]: 'Edit any community announcement',
+  [PERMISSIONS.ANNOUNCEMENT_DELETE_ANY]: 'Moderate or delete any announcement',
   [PERMISSIONS.USERS_VIEW]: 'View registered community accounts',
   [PERMISSIONS.USERS_MANAGE]: 'Activate or deactivate user accounts',
   [PERMISSIONS.ROLES_ASSIGN]: 'Assign roles to users',
@@ -153,6 +159,92 @@ const TodaysPrayerCard = () => {
   );
 };
 
+const RecentAnnouncementsCard = ({ canCreate }) => {
+  const fetcher = useCallback(
+    ({ signal }) =>
+      listAnnouncements(
+        {
+          page: 1,
+          limit: 3,
+          mine: canCreate ? 'true' : undefined,
+        },
+        { signal }
+      ),
+    [canCreate]
+  );
+
+  const { data, loading, error, refetch } = useFetch(fetcher, [canCreate]);
+  const items = data?.data || [];
+
+  return (
+    <Card className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Megaphone className="h-4 w-4 text-primary-700" aria-hidden="true" />
+          <h2 className="text-base font-bold text-ink">
+            {canCreate ? 'Your Recent Announcements' : 'Latest Announcements'}
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {canCreate ? (
+            <>
+              <Button to="/dashboard/announcements" variant="outline" size="sm">
+                Manage all
+              </Button>
+              <Button to="/dashboard/announcements/new" size="sm">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New announcement
+              </Button>
+            </>
+          ) : (
+            <Button to="/announcements" variant="outline" size="sm">
+              View all
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {loading ? (
+        <Spinner label="Loading announcements..." />
+      ) : error ? (
+        <ErrorMessage error={error} onRetry={refetch} />
+      ) : items.length === 0 ? (
+        <p className="text-sm text-ink-muted">
+          {canCreate
+            ? 'You have not authored any announcements yet.'
+            : 'No community announcements posted yet.'}
+        </p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {items.map((item) => (
+            <li key={item._id} className="py-2.5 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <AnnouncementBadge category={item.category} />
+                  <Link
+                    to={
+                      canCreate
+                        ? `/dashboard/announcements/${item._id}/edit`
+                        : `/announcements/${item._id}`
+                    }
+                    className="text-sm font-semibold text-ink hover:text-primary-700 hover:underline truncate"
+                  >
+                    {item.title}
+                  </Link>
+                </div>
+                <span className="text-xs text-ink-muted whitespace-nowrap">
+                  {formatDate(item.createdAt)}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+};
+
 /**
  * Role dashboard overview showing PageHeader, RoleBadge, today's prayer times,
  * admin user counts, and permissions list.
@@ -162,6 +254,7 @@ const DashboardPlaceholder = ({ title }) => {
   const { user, permissions, hasPermission, logout } = useAuth();
   const canViewUsers = hasPermission(PERMISSIONS.USERS_VIEW);
   const canViewPrayers = hasPermission(PERMISSIONS.PRAYER_VIEW);
+  const canCreateAnnouncements = hasPermission(PERMISSIONS.ANNOUNCEMENT_CREATE);
 
   return (
     <div className="space-y-6">
@@ -180,6 +273,7 @@ const DashboardPlaceholder = ({ title }) => {
 
       {canViewUsers && <AdminStatsCards />}
       {canViewPrayers && <TodaysPrayerCard />}
+      <RecentAnnouncementsCard canCreate={canCreateAnnouncements} />
 
       <Card className="space-y-3">
         <h2 className="text-base font-bold text-ink">What you can do</h2>

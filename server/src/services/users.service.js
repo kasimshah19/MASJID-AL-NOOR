@@ -2,8 +2,7 @@ import env from '../config/env.js';
 import { ROLES } from '../config/constants.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
-
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { escapeRegex } from '../utils/escapeRegex.js';
 
 /**
  * List users with pagination, role/status filtering, and safe regex search.

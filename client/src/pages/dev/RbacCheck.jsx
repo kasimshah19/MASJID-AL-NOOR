@@ -18,6 +18,7 @@ const VISUAL_MATRIX_REFERENCE = {
     PERMISSIONS.PRAYER_VIEW,
     PERMISSIONS.PRAYER_UPDATE,
     PERMISSIONS.ANNOUNCEMENT_CREATE,
+    PERMISSIONS.ANNOUNCEMENT_EDIT_OWN,
   ],
   [ROLES.MEMBER]: [
     PERMISSIONS.DASHBOARD_VIEW,
@@ -56,6 +57,14 @@ const getExpectedOutcome = (probeKey, role, permissionParam) => {
     case 'prayerPutInvalid':
       return role === ROLES.IMAM || role === ROLES.ADMIN
         ? { status: 400, label: '400 (Authorized, invalid body rejected)' }
+        : { status: 403, label: '403 (Forbidden)' };
+    case 'announcementCreateInvalid':
+      return role === ROLES.IMAM || role === ROLES.ADMIN
+        ? { status: 400, label: '400 (Authorized, invalid body rejected)' }
+        : { status: 403, label: '403 (Forbidden)' };
+    case 'announcementDeleteMissing':
+      return role === ROLES.ADMIN
+        ? { status: 404, label: '404 (Authorized, ID not found)' }
         : { status: 403, label: '403 (Forbidden)' };
     default:
       return { status: 200, label: '200' };
@@ -104,6 +113,19 @@ const RbacCheck = () => {
       method: 'PUT',
       path: '/prayer-times',
       data: { prayers: [] },
+    },
+    {
+      key: 'announcementCreateInvalid',
+      label: 'Announcement Create POST (Safe Invalid Body)',
+      method: 'POST',
+      path: '/announcements',
+      data: { title: 'Hi', content: 'Short' },
+    },
+    {
+      key: 'announcementDeleteMissing',
+      label: 'Announcement Delete DELETE (Non-existent ID)',
+      method: 'DELETE',
+      path: '/announcements/000000000000000000000000',
     },
   ];
 

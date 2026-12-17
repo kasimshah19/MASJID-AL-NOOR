@@ -38,6 +38,29 @@ export const protect = async (req, res, next) => {
 };
 
 /**
+ * Optional authentication for public routes (e.g. GET /announcements?mine=true).
+ * Attaches req.user when a valid active session cookie exists; otherwise
+ * continues as a guest without failing or clearing public requests.
+ */
+export const optionalAuth = async (req, _res, next) => {
+  const token = req.cookies?.[COOKIE_NAME];
+  if (!token) {
+    req.user = null;
+    return next();
+  }
+
+  try {
+    const payload = verifyToken(token);
+    const user = await User.findById(payload.sub);
+    req.user = user && user.isActive ? user : null;
+  } catch {
+    req.user = null;
+  }
+
+  return next();
+};
+
+/**
  * Restrict access to users matching at least one of the specified roles.
  * Validates role names at route setup time to catch developer typos at startup.
  */

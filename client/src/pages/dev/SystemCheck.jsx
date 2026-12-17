@@ -166,6 +166,31 @@ const SystemCheck = () => {
                 </div>
               )}
 
+              {item.key === 'announcements' && item.pass && (
+                <div className="space-y-1.5 rounded-lg border border-primary-200 bg-primary-50/70 p-2.5 text-xs">
+                  <div>
+                    <span className="text-ink-muted">Total Count: </span>
+                    <strong className="text-primary-900">
+                      {item.payload?.pagination?.total ?? 0}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-ink-muted">First Item: </span>
+                    <strong className="text-ink">
+                      {item.payload?.data?.[0]?.title || 'None'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-ink-muted">Author Privacy: </span>
+                    <strong className="text-primary-800">
+                      {item.payload?.data?.every((a) => a.author?.email === undefined)
+                        ? 'PASS (no author email exposed)'
+                        : 'FAIL (author email leaked)'}
+                    </strong>
+                  </div>
+                </div>
+              )}
+
               <details className="rounded-lg border border-border bg-surface-muted p-3 text-xs">
                 <summary className="cursor-pointer font-semibold text-ink">
                   Raw JSON response

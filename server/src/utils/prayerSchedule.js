@@ -41,6 +41,50 @@ export const getTodayInfo = (now = new Date(), timeZone = 'Asia/Kolkata') => {
 };
 
 /**
+ * Compute the UTC Date instant corresponding to 00:00:00.000 of the current
+ * calendar day in the given IANA timezone.
+ */
+export const getStartOfTodayInTimeZone = (
+  now = new Date(),
+  timeZone = 'Asia/Kolkata'
+) => {
+  const { dateISO } = getTimeZoneParts(now, timeZone);
+  const [year, month, day] = dateISO.split('-').map(Number);
+  const targetMidnightUtc = Date.UTC(year, month - 1, day, 0, 0, 0, 0);
+
+  const getWallClockUtcMs = (date) => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date);
+    const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+    return Date.UTC(
+      Number(map.year),
+      Number(map.month) - 1,
+      Number(map.day),
+      Number(map.hour),
+      Number(map.minute),
+      Number(map.second),
+      0
+    );
+  };
+
+  let guess = targetMidnightUtc;
+  for (let i = 0; i < 2; i += 1) {
+    const wallMs = getWallClockUtcMs(new Date(guess));
+    guess -= wallMs - targetMidnightUtc;
+  }
+
+  return new Date(guess);
+};
+
+/**
  * Pure computation of the next upcoming Jamaat prayer in the configured timezone.
  * - Replaces ZUHR with JUMMAH on Fridays.
  * - Exact Jamaat time (jamaatSeconds <= nowSeconds) counts as already passed so

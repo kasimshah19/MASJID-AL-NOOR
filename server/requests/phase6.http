@@ -1,0 +1,156 @@
+@baseUrl = http://localhost:5000/api
+@announcementId = REPLACE_WITH_ANNOUNCEMENT_ID
+@imamAnnouncementId = REPLACE_WITH_IMAM_ANNOUNCEMENT_ID
+@adminAnnouncementId = REPLACE_WITH_ADMIN_ANNOUNCEMENT_ID
+
+### 1. Public list announcements
+GET {{baseUrl}}/announcements?page=1&limit=10
+
+### 2. Public filters (category, search, upcoming)
+GET {{baseUrl}}/announcements?category=PROGRAM&upcoming=true&sort=eventDate
+
+### 3. Public search with regex chars (should succeed 200)
+GET {{baseUrl}}/announcements?search=.*(
+
+### 4. Invalid pagination query (400)
+GET {{baseUrl}}/announcements?page=0&limit=999
+
+### 5. Get announcement by valid ID (200)
+GET {{baseUrl}}/announcements/{{announcementId}}
+
+### 6. Get announcement invalid ID (400)
+GET {{baseUrl}}/announcements/invalid-id
+
+### 7. Get announcement unknown ID (404)
+GET {{baseUrl}}/announcements/000000000000000000000000
+
+### 8. Login as Admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "ChangeMe@123"
+}
+
+### 9. Create announcement as Admin (201)
+POST {{baseUrl}}/announcements
+Content-Type: application/json
+
+{
+  "title": "Friday Special Lecture",
+  "content": "Guest scholar talk after Maghrib in the main prayer hall.",
+  "category": "PROGRAM",
+  "isPinned": true,
+  "eventDate": "2027-01-15T19:00:00.000Z"
+}
+
+### 10. Create announcement with unknown/author field (400)
+POST {{baseUrl}}/announcements
+Content-Type: application/json
+
+{
+  "title": "Spoofed Author Attempt",
+  "content": "Attempting to pass author ID directly must fail validation.",
+  "category": "NOTICE",
+  "author": "000000000000000000000000"
+}
+
+### 11. Invalid category and too-short title (400)
+POST {{baseUrl}}/announcements
+Content-Type: application/json
+
+{
+  "title": "Hi",
+  "content": "Short",
+  "category": "EVENT"
+}
+
+### 12. Admin edit Imam's announcement (200)
+PATCH {{baseUrl}}/announcements/{{imamAnnouncementId}}
+Content-Type: application/json
+
+{
+  "isPinned": true
+}
+
+### 13. Empty PATCH body (400)
+PATCH {{baseUrl}}/announcements/{{adminAnnouncementId}}
+Content-Type: application/json
+
+{}
+
+### 14. Login as Imam (after registering & promoting via Admin)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "imam@example.com",
+  "password": "Password123"
+}
+
+### 15. Imam create announcement (201)
+POST {{baseUrl}}/announcements
+Content-Type: application/json
+
+{
+  "title": "Youth Quran Halaqa",
+  "content": "Weekly recitation and tajweed circle for youth after Asr.",
+  "category": "PROGRAM",
+  "isPinned": false,
+  "eventDate": "2027-01-20T17:30:00.000Z"
+}
+
+### 16. Imam edit own announcement (200)
+PATCH {{baseUrl}}/announcements/{{imamAnnouncementId}}
+Content-Type: application/json
+
+{
+  "title": "Updated Youth Quran Halaqa"
+}
+
+### 17. Imam edit Admin's announcement (403 Forbidden)
+PATCH {{baseUrl}}/announcements/{{adminAnnouncementId}}
+Content-Type: application/json
+
+{
+  "title": "Imam Trying To Edit Admin Post"
+}
+
+### 18. Imam delete announcement (403 Forbidden)
+DELETE {{baseUrl}}/announcements/{{imamAnnouncementId}}
+
+### 19. Login as Member
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@example.com",
+  "password": "Password123"
+}
+
+### 20. Member create (403) & delete (403)
+POST {{baseUrl}}/announcements
+Content-Type: application/json
+
+{
+  "title": "Member Notice",
+  "content": "Members cannot create announcements.",
+  "category": "NOTICE"
+}
+
+### 21. Logout -> No cookie create (401) & delete (401)
+POST {{baseUrl}}/auth/logout
+
+### 22. No cookie create (401)
+POST {{baseUrl}}/announcements
+Content-Type: application/json
+
+{
+  "title": "Guest Attempt",
+  "content": "Guests cannot create announcements.",
+  "category": "NOTICE"
+}
+
+### 23. Cleanup as Admin: Delete created announcement (200), then repeat (404)
+DELETE {{baseUrl}}/announcements/{{adminAnnouncementId}}

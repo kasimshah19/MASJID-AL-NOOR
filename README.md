@@ -163,6 +163,8 @@ masjid-al-noor/
 | `PRAYER_VIEW` | ✓ | ✓ | ✓ |
 | `PRAYER_UPDATE` | ✓ | ✓ | ✗ |
 | `ANNOUNCEMENT_CREATE` | ✓ | ✓ | ✗ |
+| `ANNOUNCEMENT_EDIT_OWN` | ✓ | ✓ | ✗ |
+| `ANNOUNCEMENT_EDIT_ANY` | ✓ | ✗ | ✗ |
 | `ANNOUNCEMENT_DELETE_ANY` | ✓ | ✗ | ✗ |
 | `USERS_VIEW` | ✓ | ✗ | ✗ |
 | `USERS_MANAGE` | ✓ | ✗ | ✗ |
@@ -217,3 +219,32 @@ masjid-al-noor/
    - Log in as Imam or Admin → open `/dashboard/prayer-times`, test inline validation (`jamaat < azaan`), unsaved-changes guard modal, save an update, verify on `/prayer-times` after refresh, and restore original times.
    - Log in as Member → confirm `/dashboard/prayer-times` renders `403 Access Denied` and dashboard card hides the edit link.
    - Visit `/dev/status` and `/dev/rbac` → verify extended prayer metadata and safe `PATCH`/`PUT` RBAC probes across Guest, Member, Imam, and Admin.
+
+## Phase 6 Announcements
+
+### Endpoints
+
+| Method | Path | Access | Notes |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/announcements` | Public (`optionalAuth`) | Supports `page`, `limit`, `category`, escaped-regex `search`, `upcoming`, `sort` (`latest`/`eventDate`), and authenticated `mine=true` (ignored for guests). `Cache-Control: no-cache`. |
+| `GET` | `/api/announcements/:id` | Public | Returns full announcement with author `name` only. `Cache-Control: no-cache`. |
+| `POST` | `/api/announcements` | `ANNOUNCEMENT_CREATE` (Imam, Admin) | Forces `author` to the authenticated user. |
+| `PATCH` | `/api/announcements/:id` | `ANNOUNCEMENT_EDIT_OWN` (Imam, Admin) | Admin edits any; Imam edits own only (`403` otherwise). No-op skips write & audit log. |
+| `DELETE` | `/api/announcements/:id` | `ANNOUNCEMENT_DELETE_ANY` (Admin) | Hard delete. Imam receives `403`. |
+
+### Ownership & Content Safety
+- **Ownership RBAC:** `ANNOUNCEMENT_EDIT_OWN` (Admin, Imam) + `ANNOUNCEMENT_EDIT_ANY` (Admin). Service verifies `ANNOUNCEMENT_EDIT_ANY` or `announcement.author === req.user._id`.
+- **Plain-Text Content Decision:** Announcement content is stored and returned verbatim as plain text and rendered only via React text nodes (`whitespace-pre-wrap`, zero `dangerouslySetInnerHTML`) so scripts or HTML markup are displayed safely without corrupting legitimate text.
+
+## Phase 6 Testing Checklist
+
+1. **Backend Smoke Tests**
+   - Ensure the backend is running (`cd server && npm run dev`).
+   - Run `npm run test:smoke`, `npm run test:auth`, `npm run test:rbac`, `npm run test:prayer`, and `npm run test:announcements` (creates and cleans up test announcements).
+2. **Frontend Unit & Component Tests**
+   - `cd client && npm run test`, `npm run lint`, `npm run build`.
+3. **Manual Browser Verification**
+   - Visit `/`, `/announcements`, and `/announcements/:id` → test search, category chips, upcoming toggle, URL query sync, and detail view.
+   - Log in as Imam → create, pin, edit own post (confirm no Delete button and other authors' posts cannot be edited), test unsaved-changes guard.
+   - Log in as Admin → edit any post, delete via ConfirmModal, confirm XSS payload renders literally as plain text.
+   - Log in as Member → confirm `/dashboard/announcements` renders `403 Access Denied` and dashboard shows read-only latest announcements.

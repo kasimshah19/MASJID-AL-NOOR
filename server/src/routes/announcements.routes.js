@@ -1,21 +1,62 @@
 import { Router } from 'express';
+import { PERMISSIONS } from '../config/permissions.js';
+import {
+  optionalAuth,
+  protect,
+  requirePermission,
+} from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 import {
   announcementIdParamsSchema,
+  createAnnouncementSchema,
   listAnnouncementsQuerySchema,
+  updateAnnouncementSchema,
 } from '../validators/announcement.validator.js';
 import {
+  createAnnouncement,
+  deleteAnnouncement,
   getAnnouncementById,
   getAnnouncements,
+  updateAnnouncement,
 } from '../controllers/announcements.controller.js';
 
 const router = Router();
 
-router.get('/', validate({ query: listAnnouncementsQuerySchema }), getAnnouncements);
+router.get(
+  '/',
+  optionalAuth,
+  validate({ query: listAnnouncementsQuerySchema }),
+  getAnnouncements
+);
+
 router.get(
   '/:id',
   validate({ params: announcementIdParamsSchema }),
   getAnnouncementById
+);
+
+router.post(
+  '/',
+  protect,
+  requirePermission(PERMISSIONS.ANNOUNCEMENT_CREATE),
+  validate({ body: createAnnouncementSchema }),
+  createAnnouncement
+);
+
+router.patch(
+  '/:id',
+  protect,
+  requirePermission(PERMISSIONS.ANNOUNCEMENT_EDIT_OWN),
+  validate({ params: announcementIdParamsSchema, body: updateAnnouncementSchema }),
+  updateAnnouncement
+);
+
+router.delete(
+  '/:id',
+  protect,
+  requirePermission(PERMISSIONS.ANNOUNCEMENT_DELETE_ANY),
+  validate({ params: announcementIdParamsSchema }),
+  deleteAnnouncement
 );
 
 export default router;

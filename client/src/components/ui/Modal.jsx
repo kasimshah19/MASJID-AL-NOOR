@@ -13,10 +13,19 @@ const Modal = ({ open, title, onClose, closeDisabled = false, children }) => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
+    if (open) {
+      if (!dialog.open) {
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal();
+        } else {
+          dialog.setAttribute('open', '');
+        }
+      }
+    } else {
+      if (dialog.open && typeof dialog.close === 'function') {
+        dialog.close();
+      }
+      dialog.removeAttribute('open');
     }
   }, [open]);
 
