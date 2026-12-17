@@ -1,8 +1,37 @@
 import { Router } from 'express';
-import { getPrayerTimes } from '../controllers/prayerTimes.controller.js';
+import { PERMISSIONS } from '../config/permissions.js';
+import { protect, requirePermission } from '../middleware/auth.js';
+import validate from '../middleware/validate.js';
+import {
+  bulkUpdatePrayerTimesSchema,
+  prayerNameParamSchema,
+  updatePrayerTimeSchema,
+} from '../validators/prayerTime.validator.js';
+import {
+  getPrayerTimes,
+  updateAllPrayerTimes,
+  updateSinglePrayerTime,
+} from '../controllers/prayerTimes.controller.js';
 
 const router = Router();
 
 router.get('/', getPrayerTimes);
+
+// Concurrency policy: last write wins
+router.put(
+  '/',
+  protect,
+  requirePermission(PERMISSIONS.PRAYER_UPDATE),
+  validate({ body: bulkUpdatePrayerTimesSchema }),
+  updateAllPrayerTimes
+);
+
+router.patch(
+  '/:name',
+  protect,
+  requirePermission(PERMISSIONS.PRAYER_UPDATE),
+  validate({ params: prayerNameParamSchema, body: updatePrayerTimeSchema }),
+  updateSinglePrayerTime
+);
 
 export default router;

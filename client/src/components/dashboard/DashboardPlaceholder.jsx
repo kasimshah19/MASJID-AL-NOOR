@@ -1,12 +1,18 @@
 import { useCallback } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Clock } from 'lucide-react';
 import useAuth from '../../hooks/useAuth.js';
+import useFetch from '../../hooks/useFetch.js';
+import useCountdown from '../../hooks/useCountdown.js';
 import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import { PERMISSIONS } from '../../config/permissions.js';
 import { getUserStats } from '../../api/users.api.js';
-import useFetch from '../../hooks/useFetch.js';
+import { getPrayerTimes } from '../../api/prayerTimes.api.js';
+import { getPrayerLabel } from '../../utils/prayerLabels.js';
+import { formatCountdown, formatTime12h } from '../../utils/formatTime.js';
+import Can from '../auth/Can.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
 import Card from '../ui/Card.jsx';
+import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
 import RoleBadge from '../ui/RoleBadge.jsx';
 import Spinner from '../ui/Spinner.jsx';
@@ -16,7 +22,7 @@ const PERMISSION_LABELS = {
   [PERMISSIONS.DASHBOARD_VIEW]: 'Access your personal dashboard',
   [PERMISSIONS.PROFILE_EDIT_OWN]: 'Manage your own profile details (Phase 8)',
   [PERMISSIONS.PRAYER_VIEW]: 'View daily prayer and Jumuah schedules',
-  [PERMISSIONS.PRAYER_UPDATE]: 'Update Azaan and Jamaat timings (Phase 5)',
+  [PERMISSIONS.PRAYER_UPDATE]: 'Update Azaan and Jamaat timings',
   [PERMISSIONS.ANNOUNCEMENT_CREATE]: 'Publish community announcements (Phase 6)',
   [PERMISSIONS.ANNOUNCEMENT_DELETE_ANY]: 'Moderate or delete any announcement (Phase 6)',
   [PERMISSIONS.USERS_VIEW]: 'View registered community accounts',
@@ -62,13 +68,100 @@ const AdminStatsCards = () => {
   );
 };
 
+const TodaysPrayerCard = () => {
+  const fetcher = useCallback(({ signal }) => getPrayerTimes({ signal }), []);
+  const { data, loading, error, refetch } = useFetch(fetcher, []);
+  const nextPrayer = data?.nextPrayer || null;
+  const countdown = useCountdown(nextPrayer?.secondsUntil, refetch);
+  const nextLabel = nextPrayer ? getPrayerLabel(nextPrayer.name) : null;
+
+  return (
+    <Card className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Clock className="h-4 w-4 text-primary-700" aria-hidden="true" />
+          <h2 className="text-base font-bold text-ink">Today&apos;s Prayer Times</h2>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button to="/prayer-times" variant="outline" size="sm">
+            Public Schedule
+          </Button>
+          <Can permission={PERMISSIONS.PRAYER_UPDATE}>
+            <Button to="/dashboard/prayer-times" size="sm">
+              Edit timings
+            </Button>
+          </Can>
+        </div>
+      </div>
+
+      {loading ? (
+        <Spinner label="Loading prayer times..." />
+      ) : error ? (
+        <ErrorMessage error={error} onRetry={refetch} />
+      ) : nextPrayer ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-200 bg-primary-50/70 px-4 py-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary-800">
+                  Next Prayer
+                </span>
+                {nextPrayer.isTomorrow && <Badge variant="primary">Tomorrow</Badge>}
+              </div>
+              <p className="text-lg font-bold text-ink">
+                {nextLabel?.label} in {formatCountdown(countdown)}
+              </p>
+            </div>
+            <div className="flex gap-5 text-sm">
+              <div>
+                <p className="text-xs text-ink-muted">Azaan</p>
+                <p className="font-semibold text-ink">
+                  {formatTime12h(nextPrayer.azaanTime)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-primary-800 font-semibold">Jamaat</p>
+                <p className="font-bold text-primary-900">
+                  {formatTime12h(nextPrayer.jamaatTime)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {(data?.prayers || []).map((prayer) => {
+              const info = getPrayerLabel(prayer.name);
+              return (
+                <div
+                  key={prayer.name}
+                  className="rounded-lg border border-border bg-surface px-3 py-2 text-xs"
+                >
+                  <p className="font-semibold text-ink">{info.label}</p>
+                  <p className="text-ink-muted">
+                    A: {formatTime12h(prayer.azaanTime)}
+                  </p>
+                  <p className="font-semibold text-primary-800">
+                    J: {formatTime12h(prayer.jamaatTime)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </Card>
+  );
+};
+
 /**
- * Role dashboard overview showing PageHeader, RoleBadge, admin user counts, and permissions list.
+ * Role dashboard overview showing PageHeader, RoleBadge, today's prayer times,
+ * admin user counts, and permissions list.
  */
 const DashboardPlaceholder = ({ title }) => {
   useDocumentTitle(title);
   const { user, permissions, hasPermission, logout } = useAuth();
   const canViewUsers = hasPermission(PERMISSIONS.USERS_VIEW);
+  const canViewPrayers = hasPermission(PERMISSIONS.PRAYER_VIEW);
 
   return (
     <div className="space-y-6">
@@ -86,6 +179,7 @@ const DashboardPlaceholder = ({ title }) => {
       />
 
       {canViewUsers && <AdminStatsCards />}
+      {canViewPrayers && <TodaysPrayerCard />}
 
       <Card className="space-y-3">
         <h2 className="text-base font-bold text-ink">What you can do</h2>

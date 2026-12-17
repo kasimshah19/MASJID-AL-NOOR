@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { ROLES } from '../../config/permissions.js';
+import { PERMISSIONS, ROLES } from '../../config/permissions.js';
 import { renderWithProviders } from '../../test/test-utils.jsx';
 import RoleRoute from '../RoleRoute.jsx';
 
@@ -51,5 +51,36 @@ describe('RoleRoute', () => {
     });
 
     expect(screen.getByText('Imam Panel')).toBeInTheDocument();
+  });
+
+  it('denies MEMBER and allows IMAM/ADMIN on PRAYER_UPDATE permission route', () => {
+    renderWithProviders(null, {
+      user: { _id: '2', name: 'Member', role: ROLES.MEMBER },
+      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYER_VIEW],
+      route: '/dashboard/prayer-times',
+      routes: (
+        <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.PRAYER_UPDATE]} />}>
+          <Route path="/dashboard/prayer-times" element={<div>Edit Prayer Times</div>} />
+        </Route>
+      ),
+    });
+
+    expect(screen.getByRole('heading', { name: /access denied/i })).toBeInTheDocument();
+    expect(screen.queryByText('Edit Prayer Times')).not.toBeInTheDocument();
+  });
+
+  it('allows IMAM on PRAYER_UPDATE permission route', () => {
+    renderWithProviders(null, {
+      user: { _id: '3', name: 'Imam', role: ROLES.IMAM },
+      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYER_UPDATE],
+      route: '/dashboard/prayer-times',
+      routes: (
+        <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.PRAYER_UPDATE]} />}>
+          <Route path="/dashboard/prayer-times" element={<div>Edit Prayer Times</div>} />
+        </Route>
+      ),
+    });
+
+    expect(screen.getByText('Edit Prayer Times')).toBeInTheDocument();
   });
 });

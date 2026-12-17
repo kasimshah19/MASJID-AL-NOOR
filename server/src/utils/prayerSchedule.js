@@ -1,0 +1,96 @@
+import { DAILY_PRAYER_ORDER, PRAYERS } from '../config/constants.js';
+
+const SECONDS_PER_DAY = 24 * 3600;
+
+const toMinutes = (hhmm) => {
+  const [hours, minutes] = hhmm.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+const toSeconds = (hhmm) => toMinutes(hhmm) * 60;
+
+const getTimeZoneParts = (now, timeZone) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return {
+    weekday: map.weekday,
+    isFriday: map.weekday === 'Fri',
+    dateISO: `${map.year}-${map.month}-${map.day}`,
+    nowSeconds:
+      Number(map.hour) * 3600 + Number(map.minute) * 60 + Number(map.second),
+  };
+};
+
+/**
+ * Return weekday, Friday flag, and local YYYY-MM-DD date string for a timezone.
+ */
+export const getTodayInfo = (now = new Date(), timeZone = 'Asia/Kolkata') => {
+  const { weekday, isFriday, dateISO } = getTimeZoneParts(now, timeZone);
+  return { weekday, isFriday, dateISO };
+};
+
+/**
+ * Pure computation of the next upcoming Jamaat prayer in the configured timezone.
+ * - Replaces ZUHR with JUMMAH on Fridays.
+ * - Exact Jamaat time (jamaatSeconds <= nowSeconds) counts as already passed so
+ *   the countdown cleanly advances to the following prayer.
+ * - Wraps to tomorrow's FAJR after Isha.
+ */
+export const getNextPrayer = (
+  prayers,
+  now = new Date(),
+  timeZone = 'Asia/Kolkata'
+) => {
+  if (!Array.isArray(prayers) || prayers.length === 0) {
+    return null;
+  }
+
+  const byName = new Map(prayers.map((p) => [p.name, p]));
+  const { isFriday, nowSeconds } = getTimeZoneParts(now, timeZone);
+
+  const scheduleNames = DAILY_PRAYER_ORDER.map((name) => {
+    if (isFriday && name === PRAYERS.ZUHR && byName.has(PRAYERS.JUMMAH)) {
+      return PRAYERS.JUMMAH;
+    }
+    return name;
+  });
+
+  const candidates = scheduleNames
+    .map((name) => byName.get(name))
+    .filter(Boolean);
+
+  for (const prayer of candidates) {
+    const jamaatSeconds = toSeconds(prayer.jamaatTime);
+    if (jamaatSeconds > nowSeconds) {
+      return {
+        name: prayer.name,
+        azaanTime: prayer.azaanTime,
+        jamaatTime: prayer.jamaatTime,
+        isTomorrow: false,
+        secondsUntil: jamaatSeconds - nowSeconds,
+      };
+    }
+  }
+
+  const fajr = byName.get(PRAYERS.FAJR) || candidates[0];
+  if (!fajr) return null;
+
+  return {
+    name: fajr.name,
+    azaanTime: fajr.azaanTime,
+    jamaatTime: fajr.jamaatTime,
+    isTomorrow: true,
+    secondsUntil: SECONDS_PER_DAY - nowSeconds + toSeconds(fajr.jamaatTime),
+  };
+};

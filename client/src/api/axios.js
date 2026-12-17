@@ -35,7 +35,12 @@ api.interceptors.response.use(
       requestUrl.includes('/dev/rbac/');
 
     // Only 401 clears auth state and redirects; 403 (forbidden) keeps the session active
-    if (!isCanceled && status === 401 && !isExpectedAuthCheck) {
+    if (
+      !isCanceled &&
+      status === 401 &&
+      !isExpectedAuthCheck &&
+      !error.config?._skipAuthRedirect
+    ) {
       unauthorizedHandler?.();
     }
 

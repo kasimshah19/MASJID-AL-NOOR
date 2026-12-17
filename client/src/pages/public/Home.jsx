@@ -3,15 +3,18 @@ import { Link } from 'react-router-dom';
 import { getSettings } from '../../api/settings.api.js';
 import { getPrayerTimes } from '../../api/prayerTimes.api.js';
 import { getAnnouncements } from '../../api/announcements.api.js';
+import { DAILY_PRAYER_ORDER, PRAYERS } from '../../config/permissions.js';
 import useFetch from '../../hooks/useFetch.js';
+import useCountdown from '../../hooks/useCountdown.js';
 import useDocumentTitle from '../../hooks/useDocumentTitle.js';
+import { getPrayerLabel } from '../../utils/prayerLabels.js';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import ErrorMessage from '../../components/ui/ErrorMessage.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import AnnouncementBadge from '../../components/public/AnnouncementBadge.jsx';
-import { formatDate, formatTime12h } from '../../utils/formatTime.js';
+import { formatCountdown, formatDate, formatTime12h } from '../../utils/formatTime.js';
 
 const Home = () => {
   useDocumentTitle('Home');
@@ -28,7 +31,22 @@ const Home = () => {
   const announcementsState = useFetch(fetchLatestAnnouncements, []);
 
   const settings = settingsState.data;
-  const nextPrayer = prayersState.data?.nextPrayer;
+  const prayerData = prayersState.data;
+  const prayers = prayerData?.prayers || [];
+  const nextPrayer = prayerData?.nextPrayer || null;
+  const isFriday = Boolean(prayerData?.isFriday);
+
+  const countdown = useCountdown(nextPrayer?.secondsUntil, prayersState.refetch);
+  const nextLabel = nextPrayer ? getPrayerLabel(nextPrayer.name) : null;
+
+  const byName = new Map(prayers.map((p) => [p.name, p]));
+  const todaysCompactPrayers = DAILY_PRAYER_ORDER.map((name) => {
+    if (isFriday && name === PRAYERS.ZUHR && byName.has(PRAYERS.JUMMAH)) {
+      return byName.get(PRAYERS.JUMMAH);
+    }
+    return byName.get(name);
+  }).filter(Boolean);
+
   const announcements = announcementsState.data?.data || [];
 
   return (
@@ -82,43 +100,86 @@ const Home = () => {
 
         {prayersState.loading ? (
           <Card>
-            <Skeleton lines={2} />
+            <Skeleton lines={3} />
           </Card>
         ) : prayersState.error ? (
           <ErrorMessage error={prayersState.error} onRetry={prayersState.refetch} />
         ) : nextPrayer ? (
-          <Card className="border-primary-200 bg-primary-50/60">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-primary-800">
-                    Next Jamaat
-                  </span>
-                  {nextPrayer.isTomorrow && (
-                    <Badge variant="primary">Tomorrow</Badge>
-                  )}
+          <div className="space-y-3">
+            <Card className="border-primary-200 bg-primary-50/60">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-primary-800">
+                      Next Jamaat
+                    </span>
+                    {nextPrayer.isTomorrow && (
+                      <Badge variant="primary">Tomorrow</Badge>
+                    )}
+                  </div>
+                  <p className="text-2xl font-bold text-ink mt-1">
+                    {nextLabel?.label} in {formatCountdown(countdown)}
+                  </p>
                 </div>
-                <p className="text-2xl font-bold text-ink mt-1">{nextPrayer.name}</p>
-              </div>
 
-              <div className="flex gap-6 sm:gap-8">
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-ink-muted">Azaan</p>
-                  <p className="text-lg font-semibold text-ink">
-                    {formatTime12h(nextPrayer.azaanTime)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-primary-800 font-semibold">
-                    Jamaat
-                  </p>
-                  <p className="text-lg font-bold text-primary-900">
-                    {formatTime12h(nextPrayer.jamaatTime)}
-                  </p>
+                <div className="flex gap-6 sm:gap-8">
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-ink-muted">Azaan</p>
+                    <p className="text-lg font-semibold text-ink">
+                      {formatTime12h(nextPrayer.azaanTime)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-primary-800 font-semibold">
+                      Jamaat
+                    </p>
+                    <p className="text-lg font-bold text-primary-900">
+                      {formatTime12h(nextPrayer.jamaatTime)}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+
+            {todaysCompactPrayers.length > 0 && (
+              <Card padding="sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                    Today&apos;s timings (Jamaat)
+                  </p>
+                  <Link
+                    to="/prayer-times"
+                    className="text-xs font-semibold text-primary-700 hover:underline"
+                  >
+                    Full schedule →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+                  {todaysCompactPrayers.map((p) => {
+                    const info = getPrayerLabel(p.name);
+                    const isNext = nextPrayer.name === p.name;
+                    return (
+                      <div
+                        key={p.name}
+                        className={`rounded-lg border px-2.5 py-2 ${
+                          isNext
+                            ? 'border-primary-300 bg-primary-50'
+                            : 'border-border bg-surface'
+                        }`}
+                      >
+                        <p className="text-xs font-semibold text-ink-muted">
+                          {info.label}
+                        </p>
+                        <p className="text-sm font-bold text-ink">
+                          {formatTime12h(p.jamaatTime)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            )}
+          </div>
         ) : (
           <EmptyState
             title="No prayer schedule available"

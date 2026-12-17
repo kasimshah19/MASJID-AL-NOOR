@@ -83,6 +83,17 @@ const main = async () => {
         body.data?.nextPrayer && typeof body.data.nextPrayer.name === 'string',
         'Expected nextPrayer object'
       );
+      assert(
+        typeof body.data.nextPrayer.secondsUntil === 'number',
+        'Expected numeric nextPrayer.secondsUntil'
+      );
+      assert(
+        typeof body.data?.serverTime === 'string' &&
+          !Number.isNaN(new Date(body.data.serverTime).getTime()),
+        'Expected valid ISO serverTime'
+      );
+      assert(typeof body.data?.timeZone === 'string', 'Expected timeZone string');
+      assert(typeof body.data?.isFriday === 'boolean', 'Expected boolean isFriday');
     }
   );
 

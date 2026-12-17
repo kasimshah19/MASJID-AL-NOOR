@@ -137,6 +137,35 @@ const SystemCheck = () => {
                 </span>
               </div>
 
+              {item.key === 'prayerTimes' && item.pass && item.payload?.data && (
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-primary-200 bg-primary-50/70 p-2.5 text-xs">
+                  <div>
+                    <span className="text-ink-muted">Next Prayer: </span>
+                    <strong className="text-primary-900">
+                      {item.payload.data.nextPrayer?.name || '--'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-ink-muted">Time Zone: </span>
+                    <strong className="text-ink">
+                      {item.payload.data.timeZone || '--'}
+                    </strong>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-ink-muted">Server Time: </span>
+                    <strong className="font-mono text-ink">
+                      {item.payload.data.serverTime || '--'}
+                    </strong>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-ink-muted">Last Updated: </span>
+                    <strong className="font-mono text-ink">
+                      {item.payload.data.lastUpdatedAt || '--'}
+                    </strong>
+                  </div>
+                </div>
+              )}
+
               <details className="rounded-lg border border-border bg-surface-muted p-3 text-xs">
                 <summary className="cursor-pointer font-semibold text-ink">
                   Raw JSON response

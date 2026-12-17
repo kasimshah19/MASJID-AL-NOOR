@@ -1,0 +1,162 @@
+@baseUrl = http://localhost:5000/api
+
+### 1. Public GET prayer times (no login)
+# @no-cookie-jar
+GET {{baseUrl}}/prayer-times
+
+### 2. No cookie PUT /prayer-times (expects 401)
+# @no-cookie-jar
+PUT {{baseUrl}}/prayer-times
+Content-Type: application/json
+
+{
+  "prayers": [
+    { "name": "FAJR", "azaanTime": "05:15", "jamaatTime": "05:45" },
+    { "name": "ZUHR", "azaanTime": "13:00", "jamaatTime": "13:30" },
+    { "name": "ASR", "azaanTime": "16:45", "jamaatTime": "17:15" },
+    { "name": "MAGHRIB", "azaanTime": "18:30", "jamaatTime": "18:35" },
+    { "name": "ISHA", "azaanTime": "20:00", "jamaatTime": "20:30" },
+    { "name": "JUMMAH", "azaanTime": "13:00", "jamaatTime": "13:30" }
+  ]
+}
+
+### 3. Login as seeded Admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "ChangeMe@123"
+}
+
+### 4. Valid bulk PUT update as Admin (200)
+PUT {{baseUrl}}/prayer-times
+Content-Type: application/json
+
+{
+  "prayers": [
+    { "name": "FAJR", "azaanTime": "05:10", "jamaatTime": "05:40" },
+    { "name": "ZUHR", "azaanTime": "13:00", "jamaatTime": "13:30" },
+    { "name": "ASR", "azaanTime": "16:45", "jamaatTime": "17:15" },
+    { "name": "MAGHRIB", "azaanTime": "18:30", "jamaatTime": "18:35" },
+    { "name": "ISHA", "azaanTime": "20:00", "jamaatTime": "20:30" },
+    { "name": "JUMMAH", "azaanTime": "13:00", "jamaatTime": "13:30" }
+  ]
+}
+
+### 5. Valid single PATCH update as Admin (200)
+PATCH {{baseUrl}}/prayer-times/FAJR
+Content-Type: application/json
+
+{
+  "azaanTime": "05:12",
+  "jamaatTime": "05:42"
+}
+
+### 6. Validation: jamaat before azaan (expects 400)
+PATCH {{baseUrl}}/prayer-times/FAJR
+Content-Type: application/json
+
+{
+  "azaanTime": "05:45",
+  "jamaatTime": "05:15"
+}
+
+### 7. Validation: invalid time "25:99" (expects 400)
+PATCH {{baseUrl}}/prayer-times/FAJR
+Content-Type: application/json
+
+{
+  "azaanTime": "25:99",
+  "jamaatTime": "05:45"
+}
+
+### 8. Validation: duplicate prayer in bulk (expects 400)
+PUT {{baseUrl}}/prayer-times
+Content-Type: application/json
+
+{
+  "prayers": [
+    { "name": "FAJR", "azaanTime": "05:15", "jamaatTime": "05:45" },
+    { "name": "FAJR", "azaanTime": "05:15", "jamaatTime": "05:45" },
+    { "name": "ASR", "azaanTime": "16:45", "jamaatTime": "17:15" },
+    { "name": "MAGHRIB", "azaanTime": "18:30", "jamaatTime": "18:35" },
+    { "name": "ISHA", "azaanTime": "20:00", "jamaatTime": "20:30" },
+    { "name": "JUMMAH", "azaanTime": "13:00", "jamaatTime": "13:30" }
+  ]
+}
+
+### 9. Validation: missing prayer in bulk (expects 400)
+PUT {{baseUrl}}/prayer-times
+Content-Type: application/json
+
+{
+  "prayers": [
+    { "name": "FAJR", "azaanTime": "05:15", "jamaatTime": "05:45" },
+    { "name": "ZUHR", "azaanTime": "13:00", "jamaatTime": "13:30" },
+    { "name": "ASR", "azaanTime": "16:45", "jamaatTime": "17:15" },
+    { "name": "MAGHRIB", "azaanTime": "18:30", "jamaatTime": "18:35" },
+    { "name": "ISHA", "azaanTime": "20:00", "jamaatTime": "20:30" }
+  ]
+}
+
+### 10. Validation: unknown body field (expects 400)
+PATCH {{baseUrl}}/prayer-times/FAJR
+Content-Type: application/json
+
+{
+  "azaanTime": "05:15",
+  "jamaatTime": "05:45",
+  "order": 99
+}
+
+### 11. Validation: invalid prayer name param (expects 400)
+PATCH {{baseUrl}}/prayer-times/TAHAJJUD
+Content-Type: application/json
+
+{
+  "azaanTime": "04:00",
+  "jamaatTime": "04:15"
+}
+
+### 12. Login as Member -> PUT/PATCH (expects 403)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@example.com",
+  "password": "Password123"
+}
+
+### 13. Member tries PATCH (expects 403)
+PATCH {{baseUrl}}/prayer-times/FAJR
+Content-Type: application/json
+
+{
+  "azaanTime": "05:15",
+  "jamaatTime": "05:45"
+}
+
+### 14. Restore original prayer times as Admin (200)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "ChangeMe@123"
+}
+
+### 15. Restore default seeded timings
+PUT {{baseUrl}}/prayer-times
+Content-Type: application/json
+
+{
+  "prayers": [
+    { "name": "FAJR", "azaanTime": "05:15", "jamaatTime": "05:45" },
+    { "name": "ZUHR", "azaanTime": "13:00", "jamaatTime": "13:30" },
+    { "name": "ASR", "azaanTime": "16:45", "jamaatTime": "17:15" },
+    { "name": "MAGHRIB", "azaanTime": "18:30", "jamaatTime": "18:35" },
+    { "name": "ISHA", "azaanTime": "20:00", "jamaatTime": "20:30" },
+    { "name": "JUMMAH", "azaanTime": "13:00", "jamaatTime": "13:30" }
+  ]
+}

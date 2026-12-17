@@ -52,6 +52,11 @@ const getExpectedOutcome = (probeKey, role, permissionParam) => {
         label: `200 (allowed: ${expectedAllowed})`,
       };
     }
+    case 'prayerPatchInvalid':
+    case 'prayerPutInvalid':
+      return role === ROLES.IMAM || role === ROLES.ADMIN
+        ? { status: 400, label: '400 (Authorized, invalid body rejected)' }
+        : { status: 403, label: '403 (Forbidden)' };
     default:
       return { status: 200, label: '200' };
   }
@@ -83,7 +88,22 @@ const RbacCheck = () => {
     {
       key: 'permission',
       label: `Dynamic Permission (${selectedPermission})`,
+      method: 'GET',
       path: `/dev/rbac/permission/${selectedPermission}`,
+    },
+    {
+      key: 'prayerPatchInvalid',
+      label: 'Prayer Update PATCH (Safe Invalid Body)',
+      method: 'PATCH',
+      path: '/prayer-times/FAJR',
+      data: { azaanTime: '05:45', jamaatTime: '05:15' },
+    },
+    {
+      key: 'prayerPutInvalid',
+      label: 'Prayer Bulk PUT (Safe Invalid Body)',
+      method: 'PUT',
+      path: '/prayer-times',
+      data: { prayers: [] },
     },
   ];
 
@@ -93,7 +113,12 @@ const RbacCheck = () => {
     const expected = getExpectedOutcome(probe.key, user?.role, selectedPermission);
 
     try {
-      const response = await api.get(probe.path);
+      const response = await api.request({
+        method: probe.method || 'GET',
+        url: probe.path,
+        data: probe.data,
+        _skipAuthRedirect: true,
+      });
       const durationMs = Math.round(performance.now() - start);
       const matchesAllowed =
         expected.allowed === undefined ||
@@ -245,7 +270,9 @@ const RbacCheck = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-ink">{probe.label}</h3>
-                    <p className="text-xs font-mono text-ink-muted">GET /api{probe.path}</p>
+                    <p className="text-xs font-mono text-ink-muted">
+                      {probe.method || 'GET'} /api{probe.path}
+                    </p>
                   </div>
                   <Button
                     size="sm"

@@ -35,3 +35,24 @@ export const ANNOUNCEMENT_CATEGORIES = Object.freeze({
 export const ANNOUNCEMENT_CATEGORY_VALUES = Object.freeze(
   Object.values(ANNOUNCEMENT_CATEGORIES)
 );
+
+export const PRAYERS = Object.freeze({
+  FAJR: 'FAJR',
+  ZUHR: 'ZUHR',
+  ASR: 'ASR',
+  MAGHRIB: 'MAGHRIB',
+  ISHA: 'ISHA',
+  JUMMAH: 'JUMMAH',
+});
+
+export const PRAYER_NAMES = Object.freeze(Object.values(PRAYERS));
+
+export const DAILY_PRAYER_ORDER = Object.freeze([
+  PRAYERS.FAJR,
+  PRAYERS.ZUHR,
+  PRAYERS.ASR,
+  PRAYERS.MAGHRIB,
+  PRAYERS.ISHA,
+]);
+
+export const TIME_24H_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;

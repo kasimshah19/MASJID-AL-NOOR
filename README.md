@@ -187,3 +187,33 @@ masjid-al-noor/
    - Log in as a Member and visit `/dashboard/admin` → confirm the **403 Access Denied** page renders.
    - As Admin, deactivate a Member in `/dashboard/admin/users` → confirm that Member's next protected request logs them out (`401`).
    - Visit `/dev/rbac` as Guest, Member, Imam, and Admin and run all 4 probes to confirm each shows `PASS`.
+
+## Phase 5 Prayer Times
+
+### Endpoints
+
+| Method | Path | Access | Notes |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/prayer-times` | Public | Sorted prayers, `nextPrayer` countdown data, `serverTime`, `timeZone`, `isFriday`, `lastUpdatedAt`, `lastUpdatedBy`. `Cache-Control: no-cache`. |
+| `PUT` | `/api/prayer-times` | `PRAYER_UPDATE` (Imam, Admin) | Atomic bulk update of all 6 prayers (`FAJR`, `ZUHR`, `ASR`, `MAGHRIB`, `ISHA`, `JUMMAH`) via `bulkWrite`. |
+| `PATCH` | `/api/prayer-times/:name` | `PRAYER_UPDATE` (Imam, Admin) | Single prayer update by case-insensitive prayer name. |
+
+### Validation & Schedule Rules
+- All times are stored as `"HH:mm"` 24-hour strings in the local masjid timezone (`TZ`, default `Asia/Kolkata`).
+- For each prayer, `jamaatTime` must be at or after `azaanTime` on the same day. Cross-prayer ordering (e.g. Zuhr after Fajr) is intentionally not enforced to accommodate custom local schedules.
+- Bulk `PUT` requires all 6 `PRAYER_NAMES` exactly once with no unknown fields; errors use field paths such as `prayers.2.jamaatTime`.
+- `getNextPrayer` evaluates today's jamaat times (`JUMMAH` replaces `ZUHR` on Fridays in `TZ`). If all today's jamaat times have passed (including exact match at current second), it returns tomorrow's `FAJR` (`isTomorrow: true`).
+- `TZ` environment variable configures the masjid timezone (default `Asia/Kolkata`).
+
+## Phase 5 Testing Checklist
+
+1. **Backend Unit & API Smoke Tests**
+   - `cd server && npm run test:unit` (pure `prayerSchedule.js` unit tests).
+   - Ensure the backend is running (`cd server && npm run dev`), then run `npm run test:smoke`, `npm run test:auth`, `npm run test:rbac`, and `npm run test:prayer` (restores original timings afterward).
+2. **Frontend Unit & Component Tests**
+   - `cd client && npm run test`, `npm run lint`, `npm run build`.
+3. **Manual Browser Verification**
+   - Visit `/` and `/prayer-times` → verify live `nextPrayer` countdown, today's date, Friday Jummah behavior, and print layout.
+   - Log in as Imam or Admin → open `/dashboard/prayer-times`, test inline validation (`jamaat < azaan`), unsaved-changes guard modal, save an update, verify on `/prayer-times` after refresh, and restore original times.
+   - Log in as Member → confirm `/dashboard/prayer-times` renders `403 Access Denied` and dashboard card hides the edit link.
+   - Visit `/dev/status` and `/dev/rbac` → verify extended prayer metadata and safe `PATCH`/`PUT` RBAC probes across Guest, Member, Imam, and Admin.

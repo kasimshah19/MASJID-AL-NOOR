@@ -89,3 +89,16 @@ dialog::backdrop {
     animation-duration: 12s;
   }
 }
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+}

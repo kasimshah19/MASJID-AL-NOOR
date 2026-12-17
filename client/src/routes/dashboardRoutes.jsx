@@ -1,4 +1,4 @@
-import { ROLES, ROLE_VALUES } from '../config/permissions.js';
+import { PERMISSIONS, ROLES, ROLE_VALUES } from '../config/permissions.js';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import RoleRoute from './RoleRoute.jsx';
 import DashboardLayout from '../layouts/DashboardLayout.jsx';
@@ -50,15 +50,20 @@ export const dashboardRoutes = [
                 ),
               },
               {
-                path: 'prayer-times',
-                element: lazyRoute(() =>
-                  import('../pages/dashboard/DashboardPrayerTimes.jsx')
-                ),
-              },
-              {
                 path: 'announcements',
                 element: lazyRoute(() =>
                   import('../pages/dashboard/DashboardAnnouncements.jsx')
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute allowedPermissions={[PERMISSIONS.PRAYER_UPDATE]} />,
+            children: [
+              {
+                path: 'prayer-times',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/DashboardPrayerTimes.jsx')
                 ),
               },
             ],
