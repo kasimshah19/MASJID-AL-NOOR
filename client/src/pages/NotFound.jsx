@@ -9,7 +9,7 @@ const NotFound = () => {
   useDocumentTitle('Page Not Found');
 
   return (
-    <div className="min-h-[55vh] flex items-center justify-center px-4">
+    <div className="min-h-[65vh] flex items-center justify-center px-4 pt-28 pb-16">
       <Card className="max-w-md w-full text-center space-y-5">
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">

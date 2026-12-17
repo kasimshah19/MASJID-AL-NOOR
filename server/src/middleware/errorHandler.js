@@ -1,4 +1,5 @@
 import { ZodError } from 'zod';
+import multer from 'multer';
 import env from '../config/env.js';
 import ApiError from '../utils/ApiError.js';
 
@@ -16,6 +17,20 @@ const errorHandler = (err, req, res, next) => {
     statusCode = err.statusCode;
     message = err.message;
     errors = err.details;
+  } else if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      statusCode = 413;
+      message = 'Image size must not exceed 5 MB';
+    } else if (err.code === 'LIMIT_FILE_COUNT') {
+      statusCode = 400;
+      message = 'Only one image file can be uploaded at a time';
+    } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      statusCode = 400;
+      message = "Unexpected upload field. Please send the file under field name 'image'";
+    } else {
+      statusCode = 400;
+      message = err.message || 'Invalid file upload';
+    }
   } else if (err instanceof ZodError) {
     statusCode = 400;
     message = 'Validation failed';

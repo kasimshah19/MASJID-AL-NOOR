@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#022c22" />
+      <stop offset="52%" stop-color="#043f31" />
+      <stop offset="100%" stop-color="#011e17" />
+    </linearGradient>
+    <radialGradient id="amberGlow" cx="78%" cy="32%" r="42%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.22" />
+      <stop offset="50%" stop-color="#d97706" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#022c22" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="emeraldGlow" cx="22%" cy="74%" r="48%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#022c22" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#sky)" />
+  <rect width="1600" height="900" fill="url(#amberGlow)" />
+  <rect width="1600" height="900" fill="url(#emeraldGlow)" />
+
+  <!-- Subtle architectural arch silhouette -->
+  <path
+    d="M1120 900V520c0-150 92-265 200-310 108 45 200 160 200 310v380"
+    fill="#01231b"
+    fill-opacity="0.55"
+    stroke="#fde68a"
+    stroke-opacity="0.16"
+    stroke-width="2"
+  />
+  <path
+    d="M1170 900V545c0-115 65-200 150-238 85 38 150 123 150 238v355"
+    fill="none"
+    stroke="#fde68a"
+    stroke-opacity="0.12"
+    stroke-width="1.5"
+  />
+
+  <!-- Soft crescent and star accent -->
+  <g transform="translate(1250 210)">
+    <path
+      d="M52 10a54 54 0 1 0 46 82A46 46 0 0 1 52 10Z"
+      fill="#fde68a"
+      fill-opacity="0.72"
+    />
+    <path
+      d="M84 18l3.5 8.5 9 .8-7 5.9 2.2 8.8-7.7-4.7-7.7 4.7 2.2-8.8-7-5.9 9-.8L84 18Z"
+      fill="#fde68a"
+      fill-opacity="0.82"
+    />
+  </g>
+</svg>

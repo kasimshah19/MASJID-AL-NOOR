@@ -10,6 +10,9 @@ node_modules/
 dist/
 build/
 
+# Playwright screenshots
+client/screenshots/
+
 # Logs
 logs/
 *.log

@@ -31,10 +31,10 @@ app.use(
   })
 );
 
-// General API rate limiter: 100 requests per 15 minutes per IP
+// General API rate limiter: 100 requests per 15 minutes per IP in production (higher in dev for multi-viewport suites)
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100,
+  limit: env.isProd ? 100 : 500,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {

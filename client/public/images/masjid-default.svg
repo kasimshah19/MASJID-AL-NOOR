@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 720" width="900" height="720" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b" />
+      <stop offset="100%" stop-color="#022c22" />
+    </linearGradient>
+    <pattern id="lattice" width="72" height="72" patternUnits="userSpaceOnUse">
+      <path d="M36 0L72 36L36 72L0 36Z" fill="none" stroke="#fde68a" stroke-opacity="0.1" stroke-width="1" />
+      <circle cx="36" cy="36" r="14" fill="none" stroke="#a7f3d0" stroke-opacity="0.08" stroke-width="1" />
+    </pattern>
+    <radialGradient id="sanctuaryGlow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#022c22" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="900" height="720" fill="url(#bg)" />
+  <rect width="900" height="720" fill="url(#lattice)" />
+  <rect width="900" height="720" fill="url(#sanctuaryGlow)" />
+
+  <!-- Masjid arch and dome artwork placeholder -->
+  <path
+    d="M170 720V370c0-150 120-260 280-310 160 50 280 160 280 310v350"
+    fill="#033328"
+    fill-opacity="0.72"
+    stroke="#fde68a"
+    stroke-opacity="0.4"
+    stroke-width="2.5"
+  />
+  <path
+    d="M235 720V390c0-115 95-205 215-248 120 43 215 133 215 248v330"
+    fill="none"
+    stroke="#fde68a"
+    stroke-opacity="0.25"
+    stroke-width="1.5"
+  />
+  <circle cx="450" cy="365" r="56" fill="#fde68a" fill-opacity="0.16" />
+  <path
+    d="M462 325a38 38 0 1 0 32 58 32 32 0 0 1-32-58Z"
+    fill="#fde68a"
+    fill-opacity="0.88"
+  />
+</svg>

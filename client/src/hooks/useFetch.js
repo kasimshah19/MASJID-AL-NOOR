@@ -3,10 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 /**
  * Generic data-fetching hook with AbortController cleanup and manual refetch.
  */
-const useFetch = (fetcher, deps = []) => {
+const useFetch = (fetcher, deps = [], { enabled = true } = {}) => {
   const [state, setState] = useState({
     data: null,
-    loading: true,
+    loading: enabled,
     error: null,
   });
   const [reloadKey, setReloadKey] = useState(0);
@@ -17,6 +17,8 @@ const useFetch = (fetcher, deps = []) => {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return undefined;
+
     const controller = new AbortController();
     let isActive = true;
 
@@ -49,7 +51,7 @@ const useFetch = (fetcher, deps = []) => {
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, reloadKey]);
+  }, [...deps, reloadKey, enabled]);
 
   return {
     data: state.data,

@@ -16,6 +16,7 @@
   --color-accent-50: #fffbeb;
   --color-accent-100: #fef3c7;
   --color-accent-200: #fde68a;
+  --color-accent-300: #fcd34d;
   --color-accent-600: #d97706;
   --color-accent-700: #b45309;
   --color-accent-800: #92400e;
@@ -51,10 +52,20 @@
 
   /* Typography */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-arabic: 'Amiri', 'Noto Naskh Arabic', serif;
+
+  /* Layered Elevation */
+  --shadow-elevated: 0 12px 32px -12px rgba(2, 44, 34, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  --shadow-glass: 0 16px 40px -16px rgba(2, 44, 34, 0.35);
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     background-color: var(--color-surface);
     color: var(--color-ink);
@@ -64,8 +75,87 @@
 }
 
 @layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
   .font-arabic {
     font-family: var(--font-arabic);
+    line-height: 1.5;
+  }
+
+  .text-hero {
+    font-size: clamp(2.15rem, 4.8vw, 4.25rem);
+    line-height: 1.08;
+  }
+
+  .text-section-title {
+    font-size: clamp(1.65rem, 3vw, 2.5rem);
+    line-height: 1.18;
+  }
+
+  .shadow-elevated {
+    box-shadow: var(--shadow-elevated);
+  }
+
+  .shadow-glass {
+    box-shadow: var(--shadow-glass);
+  }
+
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 480px;
+  }
+}
+
+/* Smooth one-shot hero settle and reveal animations opted-in only when motion is allowed */
+@keyframes heroZoomSettle {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes gentleSettle {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.hero-bg-motion {
+  transform: scale(1);
+}
+
+.hero-enter {
+  opacity: 1;
+}
+
+.reveal-pending {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-pending {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.55s ease-out, transform 0.55s ease-out;
+  }
+
+  .reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.55s ease-out, transform 0.55s ease-out;
   }
 }
 

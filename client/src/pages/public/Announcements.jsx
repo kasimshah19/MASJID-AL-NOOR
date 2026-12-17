@@ -7,10 +7,9 @@ import {
   ANNOUNCEMENT_CATEGORY_VALUES,
 } from '../../config/permissions.js';
 import useFetch from '../../hooks/useFetch.js';
-import useDocumentTitle from '../../hooks/useDocumentTitle.js';
+import useSeo from '../../hooks/useSeo.js';
 import { formatDate } from '../../utils/formatDate.js';
 import { getAnnouncementMeta, isUpcoming } from '../../utils/announcementMeta.js';
-import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -20,6 +19,7 @@ import ErrorMessage from '../../components/ui/ErrorMessage.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import AnnouncementBadge from '../../components/public/AnnouncementBadge.jsx';
+import PageBanner from '../../components/public/PageBanner.jsx';
 
 const FILTER_OPTIONS = ['ALL', ...ANNOUNCEMENT_CATEGORY_VALUES];
 const EXCERPT_LIMIT = 200;
@@ -30,7 +30,10 @@ const buildExcerpt = (text = '') => {
 };
 
 const Announcements = () => {
-  useDocumentTitle('Announcements');
+  useSeo({
+    title: 'Announcements',
+    description: 'Community notices, updates, and upcoming masjid programs.',
+  });
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -123,13 +126,16 @@ const Announcements = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <div>
+      <PageBanner
+        eyebrow="Noticeboard"
         title="Announcements"
+        arabicTitle="الإعلانات"
         description="Community notices, updates, and upcoming masjid programs."
       />
 
-      {/* Filter & Search Bar */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-6">
+        {/* Filter & Search Bar */}
       <Card padding="sm" className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-center gap-3">
           <div className="relative flex-1">
@@ -305,6 +311,7 @@ const Announcements = () => {
           />
         </div>
       )}
+      </div>
     </div>
   );
 };

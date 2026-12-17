@@ -32,6 +32,11 @@ export const dashboardRoutes = [
                   import('../pages/dashboard/admin/AdminUsers.jsx')
                 ),
               },
+            ],
+          },
+          {
+            element: <RoleRoute allowedPermissions={[PERMISSIONS.SETTINGS_MANAGE]} />,
+            children: [
               {
                 path: 'settings',
                 element: lazyRoute(() =>

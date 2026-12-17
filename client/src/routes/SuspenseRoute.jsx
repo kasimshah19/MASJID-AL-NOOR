@@ -7,7 +7,13 @@ import Spinner from '../components/ui/Spinner.jsx';
 export const lazyRoute = (importFn) => {
   const LazyComponent = lazy(importFn);
   return (
-    <Suspense fallback={<Spinner label="Loading page..." />}>
+    <Suspense
+      fallback={
+        <div className="min-h-[100svh] flex items-center justify-center p-8">
+          <Spinner label="Loading page..." />
+        </div>
+      }
+    >
       <LazyComponent />
     </Suspense>
   );

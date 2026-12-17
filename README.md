@@ -248,3 +248,30 @@ masjid-al-noor/
    - Log in as Imam → create, pin, edit own post (confirm no Delete button and other authors' posts cannot be edited), test unsaved-changes guard.
    - Log in as Admin → edit any post, delete via ConfirmModal, confirm XSS payload renders literally as plain text.
    - Log in as Member → confirm `/dashboard/announcements` renders `403 Access Denied` and dashboard shows read-only latest announcements.
+
+## Phase 7 Public Website and Settings
+
+### Design & Performance Decisions
+- **Typography & Visual Language:** Pairs **Playfair Display** (headings) with **Inter** (body) and **Amiri** (Arabic with `dir="rtl"`), warm gold ornament dividers, glassmorphic dark-emerald overlays, and CSS + `IntersectionObserver` scroll reveals disabled cleanly under `prefers-reduced-motion`.
+- **Hero & Default Imagery:** Renders `settings.heroImageUrl` (with `fetchPriority="high"` and no lazy loading) or falls back to [hero-default.svg](client/public/images/hero-default.svg) and [masjid-default.svg](client/public/images/masjid-default.svg). To replace the default hero graphic later without Cloudinary, overwrite `client/public/images/hero-default.svg` (or upload via Admin Settings once Cloudinary is configured).
+- **Google Maps Embed Instructions:** Only `https://www.google.com/maps/embed?...` URLs render inside a sandboxed `<iframe>`; any other official Google Maps URL renders a safe `"Open in Google Maps"` link (`rel="noopener noreferrer"`). Copy only the `src` attribute from **Google Maps → Share → Embed a map**.
+- **Cloudinary Setup (Optional):** Add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` to `server/.env`. Without them, the server starts normally and responds `503` on image upload while the Dashboard displays a disabled-upload notice.
+
+### Settings Endpoints
+
+| Method | Path | Access | Notes |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/settings` | Public | `Cache-Control: public, max-age=60`, `updatedBy` name only, never exposes `imagePublicIds` or `uploadsEnabled`. |
+| `GET` | `/api/settings/admin-meta` | `SETTINGS_MANAGE` (Admin) | Returns `{ uploadsEnabled }`. |
+| `PATCH` | `/api/settings` | `SETTINGS_MANAGE` (Admin) | Validates strict text, phone, email, social `https://` hosts, and Google Maps URLs (`heroImageUrl`/`photoUrl` blocked here). |
+| `POST` | `/api/settings/images/:kind` | `SETTINGS_MANAGE` (Admin) | `kind`: `hero` or `photo`. Max 5 MB JPEG/PNG/WebP verified by magic bytes; uploads to Cloudinary (`masjid-al-noor` folder) and deletes prior asset best-effort. |
+| `DELETE` | `/api/settings/images/:kind` | `SETTINGS_MANAGE` (Admin) | Clears custom image in DB & Cloudinary so public site reverts to bundled defaults. |
+
+## Phase 7 Testing Checklist
+
+1. **Backend Smoke Suite:** Ensure the backend is running, then run `cd server && npm run test:unit && npm run test:smoke && npm run test:auth && npm run test:rbac && npm run test:prayer && npm run test:announcements && npm run test:settings`.
+2. **Frontend Tests & Build:** `cd client && npm run test && npm run lint && npm run build`.
+3. **Responsive Overflow & Screenshot Check (one-time browser install):**
+   - `cd client && npx playwright install chromium`
+   - With both servers running, run `cd client && npm run test:responsive` and review generated screenshots in `client/screenshots/`.
+4. **Manual Browser & Lighthouse Check:** Verify Hero (`100svh`), transparent-to-solid navbar, mobile drawer (`Escape` + focus trap), Contact map behavior, Admin edits on `/dashboard/settings`, Imam/Member `403`, and Mobile Lighthouse scores on Home.

@@ -34,7 +34,7 @@ const PERMISSION_LABELS = {
   [PERMISSIONS.USERS_VIEW]: 'View registered community accounts',
   [PERMISSIONS.USERS_MANAGE]: 'Activate or deactivate user accounts',
   [PERMISSIONS.ROLES_ASSIGN]: 'Assign roles to users',
-  [PERMISSIONS.SETTINGS_MANAGE]: 'Configure masjid settings (Phase 7)',
+  [PERMISSIONS.SETTINGS_MANAGE]: 'Configure masjid info, contact links, and images',
 };
 
 const AdminStatsCards = () => {

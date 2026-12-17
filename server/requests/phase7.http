@@ -1,0 +1,106 @@
+@baseUrl = http://localhost:5000/api
+
+### 1. Public get settings
+GET {{baseUrl}}/settings
+
+### 2. No cookie PATCH (401)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "tagline": "Unauthorized change"
+}
+
+### 3. Login as seeded Admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "ChangeMe@123"
+}
+
+### 4. Admin meta (uploadsEnabled check)
+GET {{baseUrl}}/settings/admin-meta
+
+### 5. Admin PATCH valid
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "tagline": "House of Light & Community",
+  "openingNote": "Open daily for all five congregational prayers"
+}
+
+### 6. Admin PATCH with unknown field (400)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "unknownField": "rejected"
+}
+
+### 7. Admin PATCH with heroImageUrl (400 - image URLs only via upload endpoint)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "heroImageUrl": "https://evil.example/image.jpg"
+}
+
+### 8. Invalid phone (400)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "phone": "abc"
+}
+
+### 9. Invalid email (400)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "email": "not-an-email"
+}
+
+### 10. javascript: social URL (400)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "facebookUrl": "javascript:alert(1)"
+}
+
+### 11. http:// maps URL (400)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "googleMapsUrl": "http://maps.google.com/?q=Masjid"
+}
+
+### 12. Non-Google maps host (400)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "googleMapsUrl": "https://evil.example.com/maps"
+}
+
+### 13. Empty PATCH (400)
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{}
+
+### 14. Upload image without file as Admin (400)
+POST {{baseUrl}}/settings/images/hero
+
+### 15. Restore default placeholder tagline
+PATCH {{baseUrl}}/settings
+Content-Type: application/json
+
+{
+  "tagline": "House of Light"
+}

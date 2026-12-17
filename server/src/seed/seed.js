@@ -28,11 +28,19 @@ const buildDefaultSettings = (adminId) => ({
   tagline: 'House of Light',
   welcomeMessage:
     'Welcome to Masjid Al-Noor, a peaceful place of prayer, learning, and community connection. We invite you and your family to join us for daily salah and community programs.',
-  // Placeholder contact fields to be edited by Admin later
+  // Placeholder contact and descriptive fields to be edited by Admin later
+  aboutText:
+    '[Placeholder] Masjid Al-Noor serves the local congregation as a welcoming house of worship, learning, and quiet reflection. Update this overview anytime from Admin > Masjid Settings.',
+  openingNote: '[Placeholder] Open daily for all five congregational prayers and Jumuah.',
   address: '[Placeholder] 123 Noor Road, Community District — Edit in Admin Settings',
-  phone: '[Placeholder] +91 00000 00000',
+  phone: '+91 00000 00000',
   email: 'info@masjidalnoor.com',
+  whatsappNumber: '',
   googleMapsUrl: 'https://maps.google.com/?q=Masjid+Al-Noor',
+  facebookUrl: '',
+  instagramUrl: '',
+  youtubeUrl: '',
+  heroImageUrl: '',
   photoUrl: '',
   updatedBy: adminId,
 });
@@ -115,12 +123,23 @@ const runSeed = async () => {
     summary.admin.skipped = 1;
   }
 
-  // 2. Seed singleton MasjidSettings (idempotent)
+  // 2. Seed singleton MasjidSettings (idempotent; backfill missing Phase 7 placeholders without overwriting admin edits)
   const existingSettings = await MasjidSettings.findOne();
   if (!existingSettings) {
     await MasjidSettings.create(buildDefaultSettings(adminUser._id));
     summary.settings.created = 1;
   } else {
+    const defaults = buildDefaultSettings(adminUser._id);
+    let patched = false;
+    for (const key of ['aboutText', 'openingNote']) {
+      if (existingSettings[key] === undefined || existingSettings[key] === '') {
+        existingSettings[key] = defaults[key];
+        patched = true;
+      }
+    }
+    if (patched) {
+      await existingSettings.save();
+    }
     summary.settings.skipped = 1;
   }
 

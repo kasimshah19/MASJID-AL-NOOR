@@ -29,7 +29,7 @@ const AnnouncementDetail = () => {
 
   if (loading) {
     return (
-      <div className="space-y-4">
+      <div className="pt-28 pb-16 px-4 sm:px-6 max-w-3xl mx-auto space-y-4">
         <Button to="/announcements" variant="ghost" size="sm">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to announcements
@@ -44,7 +44,7 @@ const AnnouncementDetail = () => {
   if (error) {
     if (error.status === 400 || error.status === 404) {
       return (
-        <div className="space-y-4">
+        <div className="pt-28 pb-16 px-4 sm:px-6 max-w-3xl mx-auto space-y-4">
           <Button to="/announcements" variant="ghost" size="sm">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to announcements
@@ -63,7 +63,7 @@ const AnnouncementDetail = () => {
     }
 
     return (
-      <div className="space-y-4">
+      <div className="pt-28 pb-16 px-4 sm:px-6 max-w-3xl mx-auto space-y-4">
         <Button to="/announcements" variant="ghost" size="sm">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to announcements
@@ -75,22 +75,24 @@ const AnnouncementDetail = () => {
 
   if (!announcement) {
     return (
-      <EmptyState
-        title="Announcement not found"
-        description="The requested announcement could not be loaded."
-        action={
-          <Button to="/announcements" variant="primary" size="sm">
-            Back to announcements
-          </Button>
-        }
-      />
+      <div className="pt-28 pb-16 px-4 sm:px-6 max-w-3xl mx-auto">
+        <EmptyState
+          title="Announcement not found"
+          description="The requested announcement could not be loaded."
+          action={
+            <Button to="/announcements" variant="primary" size="sm">
+              Back to announcements
+            </Button>
+          }
+        />
+      </div>
     );
   }
 
   const upcoming = isUpcoming(announcement.eventDate);
 
   return (
-    <article className="space-y-5 max-w-3xl mx-auto">
+    <article className="pt-28 pb-16 px-4 sm:px-6 max-w-3xl mx-auto space-y-5">
       <div>
         <Link
           to="/announcements"

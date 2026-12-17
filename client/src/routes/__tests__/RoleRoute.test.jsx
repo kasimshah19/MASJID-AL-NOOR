@@ -83,4 +83,32 @@ describe('RoleRoute', () => {
 
     expect(screen.getByText('Edit Prayer Times')).toBeInTheDocument();
   });
+
+  it('allows ADMIN and denies IMAM/MEMBER on SETTINGS_MANAGE permission route', () => {
+    renderWithProviders(null, {
+      user: { _id: '1', name: 'Admin', role: ROLES.ADMIN },
+      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.SETTINGS_MANAGE],
+      route: '/dashboard/settings',
+      routes: (
+        <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.SETTINGS_MANAGE]} />}>
+          <Route path="/dashboard/settings" element={<div>Settings Form</div>} />
+        </Route>
+      ),
+    });
+
+    expect(screen.getByText('Settings Form')).toBeInTheDocument();
+
+    renderWithProviders(null, {
+      user: { _id: '3', name: 'Imam', role: ROLES.IMAM },
+      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYER_UPDATE],
+      route: '/dashboard/settings',
+      routes: (
+        <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.SETTINGS_MANAGE]} />}>
+          <Route path="/dashboard/settings" element={<div>Settings Form</div>} />
+        </Route>
+      ),
+    });
+
+    expect(screen.getByRole('heading', { name: /access denied/i })).toBeInTheDocument();
+  });
 });
