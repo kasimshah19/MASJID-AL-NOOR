@@ -121,3 +121,33 @@ masjid-al-noor/
    - Open `/announcements`: confirm category filters (`All`, `NOTICE`, `UPDATE`, `PROGRAM`), pinned badge, author name, and pagination controls.
    - Open `/about` and `/contact`: confirm address, phone, email, and Google Maps link/fallback.
    - Open `/dev/status` (via the footer `Dev` button in development): confirm all 4 checks (`API Health`, `Masjid Settings`, `Prayer Times`, `Announcements`) show `PASS` with HTTP status, response time, and raw JSON.
+
+## Phase 2 Authentication
+
+### How the Cookie Flow Works
+1. `POST /api/auth/register` (always creates a `MEMBER` account) and `POST /api/auth/login` issue a signed JWT (`{ sub: userId }` only) stored in an `httpOnly` cookie named `masjid_token` (`SameSite=Lax` in development, `SameSite=None; Secure` in production).
+2. Axios sends `withCredentials: true`, so the browser automatically includes `masjid_token` on requests without exposing it to JavaScript (`localStorage` and `sessionStorage` stay empty).
+3. On page load, `AuthContext` calls `GET /api/auth/me` once to restore the session (`401` means guest).
+4. `protect` verifies the cookie and loads a fresh active user from MongoDB on every protected request.
+5. `POST /api/auth/logout` clears the cookie using matching cookie attributes.
+
+### Auth Environment Variables (`server/.env`)
+- `JWT_SECRET`: Signing secret (minimum 16 characters).
+- `JWT_EXPIRES_IN`: Token and cookie lifetime (default `7d`).
+- `AUTH_RATE_LIMIT_MAX`: Max login/register requests per 15 minutes per IP (`100` in development for testing, **must be `10` in production**).
+
+## Phase 2 Testing Checklist
+
+1. **Automated API Smoke Tests**
+   - Ensure the backend is running (`cd server && npm run dev`).
+   - Run `cd server && npm run test:smoke` (Phase 1) and `npm run test:auth` (Phase 2). Confirm all checks print `PASS`.
+   - Optional: run `server/requests/phase2.http` in VS Code REST Client.
+2. **Manual Browser Verification**
+   - Register a new account at `/register` → confirm auto-login and redirect to `/dashboard/member`.
+   - Refresh the browser page → confirm you remain logged in (`GET /api/auth/me` restores the session).
+   - Open DevTools → **Application → Cookies** → confirm `masjid_token` has `HttpOnly` checked, and **Local Storage** is empty.
+   - Visit `/login` or `/register` while logged in → confirm automatic redirect back to your dashboard.
+   - Click **Logout** → confirm redirect to `/` and navbar shows **Login** and **Register**.
+   - Visit `/dashboard/member` while logged out → confirm redirect to `/login`; log in again and confirm redirect back to `/dashboard/member`.
+   - Log out and log in with the seeded Admin account → confirm redirect to `/dashboard/admin`.
+   - Visit `/dev/status` and `/dev/auth` (via the dev footer) to inspect live auth diagnostics.

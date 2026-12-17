@@ -46,3 +46,5 @@ export const DB_STATES = Object.freeze({
   CONNECTED: 'connected',
   DISCONNECTED: 'disconnected',
 });
+
+export const COOKIE_NAME = 'masjid_token';

@@ -8,6 +8,7 @@ const CHECK_TARGETS = [
   { key: 'settings', label: 'Masjid Settings', path: '/settings' },
   { key: 'prayerTimes', label: 'Prayer Times', path: '/prayer-times' },
   { key: 'announcements', label: 'Announcements', path: '/announcements?limit=3&page=1' },
+  { key: 'authMe', label: 'Auth /me', path: '/auth/me', allowGuest401: true },
 ];
 
 const executeChecks = async (signal) => {
@@ -20,15 +21,21 @@ const executeChecks = async (signal) => {
         return {
           ...target,
           pass: response.status >= 200 && response.status < 300,
+          badgeText: 'PASS',
+          badgeTone: 'pass',
           status: response.status,
           durationMs,
           payload: response.data,
         };
       } catch (err) {
         const durationMs = Math.round(performance.now() - start);
+        const isExpectedGuest = target.allowGuest401 && err?.status === 401;
+
         return {
           ...target,
-          pass: false,
+          pass: isExpectedGuest,
+          badgeText: isExpectedGuest ? 'GUEST (expected 401)' : 'FAIL',
+          badgeTone: isExpectedGuest ? 'guest' : 'fail',
           status: err?.status ?? 'ERR',
           durationMs,
           payload: err,
@@ -36,6 +43,12 @@ const executeChecks = async (signal) => {
       }
     })
   );
+};
+
+const BADGE_CLASSES = {
+  pass: 'bg-emerald-100 text-emerald-800',
+  guest: 'bg-slate-200 text-slate-800',
+  fail: 'bg-rose-100 text-rose-800',
 };
 
 const SystemCheck = () => {
@@ -74,7 +87,7 @@ const SystemCheck = () => {
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-slate-900">Dev System Check</h1>
           <p className="text-sm text-slate-600">
-            Live Phase 1 endpoint diagnostics (development mode only).
+            Live endpoint diagnostics (development mode only).
           </p>
         </div>
 
@@ -123,12 +136,10 @@ const SystemCheck = () => {
 
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                    item.pass
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-rose-100 text-rose-800'
+                    BADGE_CLASSES[item.badgeTone] || BADGE_CLASSES.fail
                   }`}
                 >
-                  {item.pass ? 'PASS' : 'FAIL'}
+                  {item.badgeText}
                 </span>
               </div>
 

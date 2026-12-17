@@ -12,6 +12,11 @@ import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
 
+// Trust reverse proxy (e.g., Render) in production so secure cookies work
+if (env.isProd) {
+  app.set('trust proxy', 1);
+}
+
 // Hide framework signature
 app.disable('x-powered-by');
 

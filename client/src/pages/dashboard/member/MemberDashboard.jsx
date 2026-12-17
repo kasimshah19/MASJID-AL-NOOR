@@ -1,9 +1,7 @@
+import DashboardPlaceholder from '../../../components/dashboard/DashboardPlaceholder.jsx';
+
 const MemberDashboard = () => {
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-slate-900">Member Dashboard - MASJID AL-NOOR</h1>
-    </div>
-  );
+  return <DashboardPlaceholder title="Member Dashboard" />;
 };
 
 export default MemberDashboard;

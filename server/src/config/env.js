@@ -9,6 +9,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),
   JWT_EXPIRES_IN: z.string().trim().min(1, 'JWT_EXPIRES_IN is required'),
   TZ: z.string().trim().min(1).default('Asia/Kolkata'),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   SEED_ADMIN_NAME: z.string().trim().min(2).optional(),
   SEED_ADMIN_EMAIL: z.string().trim().email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
@@ -40,6 +41,7 @@ const env = Object.freeze({
   jwtSecret: data.JWT_SECRET,
   jwtExpiresIn: data.JWT_EXPIRES_IN,
   tz: data.TZ,
+  authRateLimitMax: data.AUTH_RATE_LIMIT_MAX,
   seedAdmin: Object.freeze({
     name: data.SEED_ADMIN_NAME,
     email: data.SEED_ADMIN_EMAIL,

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { DB_STATES } from '../config/constants.js';
+import authRoutes from './auth.routes.js';
 import settingsRoutes from './settings.routes.js';
 import prayerTimesRoutes from './prayerTimes.routes.js';
 import announcementsRoutes from './announcements.routes.js';
@@ -28,6 +29,7 @@ router.get('/health', (_req, res) => {
   });
 });
 
+router.use('/auth', authRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/prayer-times', prayerTimesRoutes);
 router.use('/announcements', announcementsRoutes);

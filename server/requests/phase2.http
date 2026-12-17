@@ -1,0 +1,104 @@
+@baseUrl = http://localhost:5000/api
+@testEmail = phase2.rest.test@example.com
+@testPassword = Password123
+
+### Note on VS Code REST Client cookie jar:
+### REST Client automatically stores Set-Cookie headers per host and sends them on subsequent requests.
+
+### 1. Register a new MEMBER account (201, sets masjid_token httpOnly cookie)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Phase Two Tester",
+  "email": "{{testEmail}}",
+  "password": "{{testPassword}}",
+  "phone": "+91 9876543210"
+}
+
+### 2. Register duplicate email (expects 409)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Duplicate User",
+  "email": "{{testEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### 3. Register with role: "ADMIN" in body
+### registerSchema uses .strict(), so unknown field "role" is rejected with 400 Validation failed.
+### Even if bypassed, auth.service.js forces role: "MEMBER".
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Role Spoof Attempt",
+  "email": "spoof.test@example.com",
+  "password": "{{testPassword}}",
+  "role": "ADMIN"
+}
+
+### 4. Register with weak password (expects 400)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Weak Password",
+  "email": "weak@example.com",
+  "password": "short"
+}
+
+### 5. Register with invalid email (expects 400)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Invalid Email",
+  "email": "not-an-email",
+  "password": "{{testPassword}}"
+}
+
+### 6. Login with seeded Admin (200, sets masjid_token cookie)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "ChangeMe@123"
+}
+
+### 7. Login with wrong password (expects 401 "Invalid email or password")
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@masjidalnoor.com",
+  "password": "WrongPassword1"
+}
+
+### 8. Login with unknown email (expects 401 identical "Invalid email or password")
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody@example.com",
+  "password": "WrongPassword1"
+}
+
+### 9. GET /auth/me WITH cookie (expects 200 after step 1 or step 6)
+GET {{baseUrl}}/auth/me
+
+### 10. GET /auth/me WITHOUT cookie (expects 401)
+# @no-cookie-jar
+GET {{baseUrl}}/auth/me
+
+### 11. Logout (200, clears masjid_token cookie)
+POST {{baseUrl}}/auth/logout
+
+### 12. GET /auth/me after logout (expects 401)
+GET {{baseUrl}}/auth/me
+
+### 13. Public endpoint still works without login (expects 200)
+# @no-cookie-jar
+GET {{baseUrl}}/prayer-times
