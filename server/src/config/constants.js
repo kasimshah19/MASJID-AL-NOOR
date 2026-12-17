@@ -49,6 +49,11 @@ export const DB_STATES = Object.freeze({
 
 export const COOKIE_NAME = 'masjid_token';
 
+export const COOKIE_MODES = Object.freeze({
+  PROXY: 'proxy',
+  CROSS_SITE: 'cross-site',
+});
+
 export const ERROR_CODES = Object.freeze({
   PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',
 });

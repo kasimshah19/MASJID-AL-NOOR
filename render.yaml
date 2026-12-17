@@ -1,0 +1,48 @@
+# Render Blueprint for MASJID AL-NOOR API (Node >= 20.19)
+services:
+  - type: web
+    name: masjid-al-noor-api
+    runtime: node
+    rootDir: server
+    # Choose singapore (closest to India/South Asia) or oregon in Render UI
+    region: singapore
+    plan: free
+    autoDeploy: true
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_MODE
+        value: proxy
+      # 2 hops when Vercel /api/* rewrite sits in front of Render; use 1 if calling Render directly
+      - key: TRUST_PROXY
+        value: "2"
+      - key: TZ
+        value: Asia/Kolkata
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: AUTH_RATE_LIMIT_MAX
+        value: "10"
+      - key: UPLOAD_RATE_LIMIT_MAX
+        value: "10"
+      - key: API_RATE_LIMIT_MAX
+        value: "100"
+      - key: PUBLIC_RATE_LIMIT_MAX
+        value: "300"
+      - key: WRITE_RATE_LIMIT_MAX
+        value: "60"
+      # Secrets & deployment-specific URLs filled manually in Render Dashboard
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

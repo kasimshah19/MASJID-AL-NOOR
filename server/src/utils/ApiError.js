@@ -31,6 +31,10 @@ class ApiError extends Error {
   static conflict(message = 'Conflict', details) {
     return new ApiError(409, message, details);
   }
+
+  static tooManyRequests(message = 'Too many requests, please try again later') {
+    return new ApiError(429, message);
+  }
 }
 
 export default ApiError;

@@ -1,4 +1,8 @@
 import axios from 'axios';
+import {
+  beginInitialRequestWatch,
+  settleInitialRequestWatch,
+} from '../utils/coldStart.js';
 
 let unauthorizedHandler = null;
 let passwordChangeRequiredHandler = null;
@@ -27,17 +31,37 @@ export const setPasswordChangeRequiredHandler = (handler) => {
   };
 };
 
+const defaultBaseUrl = import.meta.env.PROD
+  ? '/api'
+  : 'http://localhost:5000/api';
+
 /**
  * Shared Axios instance configured with backend base URL and credentials support.
+ * Defaults to "/api" in production builds (Vercel proxy mode).
  */
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: import.meta.env.VITE_API_URL || defaultBaseUrl,
   withCredentials: true,
 });
 
-api.interceptors.response.use(
-  (response) => response,
+api.interceptors.request.use(
+  (config) => {
+    beginInitialRequestWatch();
+    return config;
+  },
   (error) => {
+    settleInitialRequestWatch();
+    return Promise.reject(error);
+  }
+);
+
+api.interceptors.response.use(
+  (response) => {
+    settleInitialRequestWatch();
+    return response;
+  },
+  (error) => {
+    settleInitialRequestWatch();
     const isCanceled = axios.isCancel(error) || error.code === 'ERR_CANCELED';
     const status = error.response?.status ?? null;
     const errorCode = error.response?.data?.code || null;

@@ -5,12 +5,13 @@ import ApiError from '../utils/ApiError.js';
 
 /**
  * Global Express error handling middleware.
- * Normalizes operational, validation, Mongoose, and unexpected errors into JSON.
+ * Normalizes operational, validation, Mongoose, Multer, and unexpected errors into JSON.
+ * In production, 5xx errors return a generic message plus X-Request-Id correlation ID without internal details.
  */
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
   let statusCode = 500;
-  let message = 'Internal Server Error';
+  let message = 'Something went wrong';
   let errors;
   let code;
 
@@ -33,11 +34,14 @@ const errorHandler = (err, req, res, next) => {
       statusCode = 400;
       message = err.message || 'Invalid file upload';
     }
+  } else if (err?.type === 'entity.too.large' || err?.status === 413) {
+    statusCode = 413;
+    message = 'Request payload exceeds maximum allowed size';
   } else if (err instanceof ZodError) {
     statusCode = 400;
     message = 'Validation failed';
     errors = err.issues.map((issue) => ({
-      field: issue.path.join('.') || 'input',
+      field: issue.path.length ? issue.path.join('.') : 'input',
       message: issue.message,
     }));
   } else if (err?.name === 'ValidationError') {
@@ -49,7 +53,7 @@ const errorHandler = (err, req, res, next) => {
     }));
   } else if (err?.name === 'CastError') {
     statusCode = 400;
-    message = `Invalid ${err.path}: ${err.value}`;
+    message = 'Invalid resource identifier';
   } else if (err?.code === 11000) {
     statusCode = 409;
     const duplicateField = Object.keys(err.keyValue || {})[0];
@@ -62,13 +66,25 @@ const errorHandler = (err, req, res, next) => {
   }
 
   if (statusCode >= 500) {
-    console.error(`[${req.method} ${req.originalUrl}]`, err);
+    // Log correlated request ID without request bodies, cookies, or secrets
+    console.error(
+      `[ERROR] [${req.id || 'no-id'}] ${req.method} ${req.originalUrl} ->`,
+      env.isProd ? err?.message || 'Unexpected error' : err
+    );
+    if (env.isProd) {
+      message = 'Something went wrong';
+      errors = undefined;
+    }
   }
 
   const response = {
     success: false,
     message,
   };
+
+  if (statusCode >= 500 && req.id) {
+    response.requestId = req.id;
+  }
 
   if (code) {
     response.code = code;

@@ -1,0 +1,31 @@
+import env from '../config/env.js';
+import connectDB, { closeDB } from '../config/db.js';
+import User from '../models/User.js';
+import PrayerTime from '../models/PrayerTime.js';
+import Announcement from '../models/Announcement.js';
+import MasjidSettings from '../models/MasjidSettings.js';
+
+/**
+ * Explicitly synchronize Mongoose indexes when autoIndex is disabled in production.
+ * Run manually via: npm run db:indexes
+ */
+const syncAllIndexes = async () => {
+  await connectDB();
+  const models = [User, PrayerTime, Announcement, MasjidSettings];
+
+  for (const model of models) {
+    await model.syncIndexes();
+    if (!env.isTest) {
+      console.info(`Synced indexes for ${model.modelName}`);
+    }
+  }
+
+  await closeDB();
+  process.exit(0);
+};
+
+syncAllIndexes().catch(async (error) => {
+  console.error('Index sync failed:', error.message);
+  await closeDB();
+  process.exit(1);
+});

@@ -64,4 +64,15 @@ router.get(
   }
 );
 
+// Development-only proxy/IP inspection helper (never mounted when NODE_ENV=production)
+router.get('/debug-ip', (req, res) => {
+  res.status(200).json({
+    success: true,
+    data: {
+      ip: req.ip,
+      ips: req.ips,
+    },
+  });
+});
+
 export default router;

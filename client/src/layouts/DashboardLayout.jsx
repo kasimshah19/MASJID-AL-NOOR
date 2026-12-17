@@ -33,6 +33,20 @@ const SEGMENT_LABELS = {
 const DashboardLayout = () => {
   const { user, mustChangePassword, hasPermission, hasRole, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Prevent search engines from indexing any authenticated dashboard route
+  useEffect(() => {
+    let meta = document.head.querySelector('meta[name="robots"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      document.head.querySelector('meta[name="robots"]')?.remove();
+    };
+  }, []);
   const toggleBtnRef = useRef(null);
   const wasOpenRef = useRef(false);
   const location = useLocation();

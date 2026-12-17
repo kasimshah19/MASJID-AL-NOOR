@@ -11,10 +11,15 @@ const upsertMeta = (attrName, attrValue, content) => {
   el.setAttribute('content', content);
 };
 
+const removeMeta = (attrName, attrValue) => {
+  const el = document.head.querySelector(`meta[${attrName}="${attrValue}"]`);
+  if (el) el.remove();
+};
+
 /**
- * Sets document.title along with standard meta description and Open Graph tags.
+ * Sets document.title along with standard meta description, Open Graph, and optional noindex tags.
  */
-const useSeo = ({ title, description, image }) => {
+const useSeo = ({ title, description, image, noIndex = false } = {}) => {
   useEffect(() => {
     const fullTitle = title
       ? `${title} | MASJID AL-NOOR`
@@ -31,7 +36,13 @@ const useSeo = ({ title, description, image }) => {
     if (image) {
       upsertMeta('property', 'og:image', image);
     }
-  }, [title, description, image]);
+
+    if (noIndex) {
+      upsertMeta('name', 'robots', 'noindex, nofollow');
+    } else {
+      removeMeta('name', 'robots');
+    }
+  }, [title, description, image, noIndex]);
 };
 
 export default useSeo;

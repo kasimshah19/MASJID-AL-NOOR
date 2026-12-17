@@ -14,7 +14,7 @@ const router = Router();
 
 /**
  * @route   GET /api/health
- * @desc    Verify API availability, uptime, and database state
+ * @desc    Lightweight liveness probe (no secrets, versions, or env details)
  * @access  Public
  */
 router.get('/health', (_req, res) => {
@@ -33,16 +33,76 @@ router.get('/health', (_req, res) => {
   });
 });
 
-router.use('/auth', authRoutes);
-router.use('/profile', profileRoutes);
-router.use('/users', usersRoutes);
-router.use('/settings', settingsRoutes);
-router.use('/prayer-times', prayerTimesRoutes);
-router.use('/announcements', announcementsRoutes);
+/**
+ * @route   GET /api/health/ready
+ * @desc    Readiness probe that actively pings MongoDB (used by Render)
+ * @access  Public
+ */
+router.get('/health/ready', async (_req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+      return res.status(503).json({ success: false, status: 'not_ready' });
+    }
+    await mongoose.connection.db.admin().ping();
+    return res.status(200).json({ success: true, status: 'ready' });
+  } catch {
+    return res.status(503).json({ success: false, status: 'not_ready' });
+  }
+});
 
-// Dev-only RBAC probe routes — never mounted in production
+const SUB_ROUTERS = [
+  { prefix: '/auth', router: authRoutes },
+  { prefix: '/profile', router: profileRoutes },
+  { prefix: '/users', router: usersRoutes },
+  { prefix: '/settings', router: settingsRoutes },
+  { prefix: '/prayer-times', router: prayerTimesRoutes },
+  { prefix: '/announcements', router: announcementsRoutes },
+];
+
+for (const entry of SUB_ROUTERS) {
+  router.use(entry.prefix, entry.router);
+}
+
+// Dev-only RBAC & debug probe routes — never mounted in production
 if (!env.isProd) {
   router.use('/dev', devRoutes);
 }
+
+/**
+ * Introspect every registered Express API endpoint ("METHOD /api/path")
+ * directly from live router stacks so rbac.matrix.test.js fails if a new route is untested.
+ */
+export const listRegisteredApiRoutes = () => {
+  const discovered = [];
+
+  for (const layer of router.stack || []) {
+    if (layer.route) {
+      const methods = Object.keys(layer.route.methods || {}).map((m) =>
+        m.toUpperCase()
+      );
+      for (const method of methods) {
+        discovered.push(`${method} /api${layer.route.path}`);
+      }
+      continue;
+    }
+
+    const mounted = SUB_ROUTERS.find((entry) => entry.router === layer.handle);
+    if (!mounted) continue;
+
+    for (const subLayer of mounted.router.stack || []) {
+      if (!subLayer.route) continue;
+      const suffix = subLayer.route.path === '/' ? '' : subLayer.route.path;
+      const fullPath = `/api${mounted.prefix}${suffix}`;
+      const methods = Object.keys(subLayer.route.methods || {}).map((m) =>
+        m.toUpperCase()
+      );
+      for (const method of methods) {
+        discovered.push(`${method} ${fullPath}`);
+      }
+    }
+  }
+
+  return discovered;
+};
 
 export default router;

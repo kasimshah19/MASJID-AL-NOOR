@@ -5,6 +5,7 @@ import {
   requirePasswordChangeResolved,
   requirePermission,
 } from '../middleware/auth.js';
+import { authenticatedWriteLimiter } from '../middleware/rateLimiters.js';
 import validate from '../middleware/validate.js';
 import {
   createUserSchema,
@@ -41,6 +42,7 @@ router.get('/stats', requirePermission(PERMISSIONS.USERS_VIEW), getUserStats);
 
 router.post(
   '/',
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.USERS_MANAGE, PERMISSIONS.ROLES_ASSIGN),
   validate({ body: createUserSchema }),
   createUser
@@ -55,6 +57,7 @@ router.get(
 
 router.patch(
   '/:id',
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.USERS_MANAGE),
   validate({ params: userIdParamsSchema, body: updateUserDetailsSchema }),
   patchUserDetails
@@ -62,6 +65,7 @@ router.patch(
 
 router.patch(
   '/:id/role',
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.ROLES_ASSIGN),
   validate({ params: userIdParamsSchema, body: updateRoleSchema }),
   updateUserRole
@@ -69,6 +73,7 @@ router.patch(
 
 router.patch(
   '/:id/status',
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.USERS_MANAGE),
   validate({ params: userIdParamsSchema, body: updateStatusSchema }),
   updateUserStatus
@@ -76,6 +81,7 @@ router.patch(
 
 router.post(
   '/:id/reset-password',
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.USERS_MANAGE),
   validate({ params: userIdParamsSchema }),
   resetUserPassword

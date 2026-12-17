@@ -5,7 +5,7 @@ import {
   requirePasswordChangeResolved,
   requirePermission,
 } from '../middleware/auth.js';
-import { authLimiter } from '../middleware/rateLimiters.js';
+import { authLimiter, authenticatedWriteLimiter } from '../middleware/rateLimiters.js';
 import validate from '../middleware/validate.js';
 import {
   changePasswordSchema,
@@ -25,6 +25,7 @@ router.get('/', requirePermission(PERMISSIONS.DASHBOARD_VIEW), getProfile);
 
 router.patch(
   '/',
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.PROFILE_EDIT_OWN),
   validate({ body: updateProfileSchema }),
   patchProfile
@@ -33,6 +34,7 @@ router.patch(
 router.patch(
   '/password',
   authLimiter,
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.PROFILE_EDIT_OWN),
   validate({ body: changePasswordSchema }),
   patchProfilePassword

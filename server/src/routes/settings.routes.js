@@ -1,8 +1,11 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
-import env from '../config/env.js';
 import { PERMISSIONS } from '../config/permissions.js';
 import { protect, requirePasswordChangeResolved, requirePermission } from '../middleware/auth.js';
+import {
+  authenticatedWriteLimiter,
+  publicReadLimiter,
+  uploadLimiter,
+} from '../middleware/rateLimiters.js';
 import { uploadSingleImage } from '../middleware/upload.js';
 import validate from '../middleware/validate.js';
 import {
@@ -19,18 +22,7 @@ import {
 
 const router = Router();
 
-const uploadLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: env.uploadRateLimitMax,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: 'Too many image upload requests. Please try again later.',
-  },
-});
-
-router.get('/', getSettings);
+router.get('/', publicReadLimiter, getSettings);
 
 router.get(
   '/admin-meta',
@@ -44,6 +36,7 @@ router.patch(
   '/',
   protect,
   requirePasswordChangeResolved,
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.SETTINGS_MANAGE),
   validate({ body: updateSettingsSchema }),
   updateSettings
@@ -51,10 +44,11 @@ router.patch(
 
 router.post(
   '/images/:kind',
-  uploadLimiter,
   protect,
   requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.SETTINGS_MANAGE),
+  uploadLimiter,
+  authenticatedWriteLimiter,
   validate({ params: imageKindParamsSchema }),
   uploadSingleImage,
   postSettingsImage
@@ -62,10 +56,11 @@ router.post(
 
 router.delete(
   '/images/:kind',
-  uploadLimiter,
   protect,
   requirePasswordChangeResolved,
   requirePermission(PERMISSIONS.SETTINGS_MANAGE),
+  uploadLimiter,
+  authenticatedWriteLimiter,
   validate({ params: imageKindParamsSchema }),
   removeSettingsImage
 );

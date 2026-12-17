@@ -90,6 +90,22 @@ const runSeed = async () => {
     process.exit(1);
   }
 
+  // Production safety guards: refuse weak default admin password or accidental reset
+  if (env.isProd) {
+    if (password === 'ChangeMe@123' || password.length < 12) {
+      console.error(
+        'Refusing to run seed in production with weak SEED_ADMIN_PASSWORD (must be >= 12 chars and not ChangeMe@123)'
+      );
+      process.exit(1);
+    }
+    if (isReset && !env.confirmReset) {
+      console.error(
+        'Refusing to run seed:reset in production without CONFIRM_RESET=yes'
+      );
+      process.exit(1);
+    }
+  }
+
   await connectDB();
 
   const summary = {

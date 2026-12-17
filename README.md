@@ -7,6 +7,18 @@ A modular Masjid Management & Information System built on the MERN stack.
 - **Frontend (Vercel):** https://masjid-al-noor-dun.vercel.app/
 - **Backend API (Render):** https://masjid-al-noor.onrender.com (Health Check: https://masjid-al-noor.onrender.com/api/health)
 
+## Production & Hardening
+
+- **Deployment Guide:** See [DEPLOYMENT.md](DEPLOYMENT.md) for the step-by-step Atlas, Render (`render.yaml`), and Vercel setup, `TRUST_PROXY` verification, custom domain notes, and rollback steps.
+- **Security Policy:** See [SECURITY.md](SECURITY.md) for secret hygiene, `JWT_SECRET` & Atlas rotation, and cookie configuration.
+- **Cookie Mode (`COOKIE_MODE`):** Defaults to `proxy` in production (`Vercel /api/*` rewrites -> Render with `HttpOnly`, `Secure`, `SameSite=Lax`). The legacy `cross-site` mode (`SameSite=None`) is retained as a fallback only — Safari ITP and strict Chrome privacy settings block third-party `SameSite=None` cookies.
+- **Manual & Automated Security Tests:** See [docs/ROLE-TEST-SHEET.md](docs/ROLE-TEST-SHEET.md), and run:
+  - `cd server && npm run test:all` (unit + all 7 functional suites)
+  - `cd server && npm run test:security` (headers, CORS, NoSQL/HPP/415/413, throttle, prod guards)
+  - `cd server && npm run test:matrix` (automated endpoint x role matrix + live router completeness check)
+  - `cd server && npm run test:prod` (read-only live deployment verification)
+  - `cd server && npm run scan:secrets` (git-tracked secret scanner)
+
 ## Tech Stack
 
 - **Frontend:** React (Vite, JavaScript), Tailwind CSS v4 (`@tailwindcss/vite`), React Router, Axios

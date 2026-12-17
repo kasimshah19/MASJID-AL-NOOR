@@ -19,7 +19,7 @@ const loginSchema = z.object({
 });
 
 const Login = () => {
-  useDocumentTitle('Sign in');
+  useDocumentTitle('Sign in', { noIndex: true });
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

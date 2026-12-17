@@ -1,2 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /dev
+
+Sitemap: https://YOUR-DOMAIN.example/sitemap.xml

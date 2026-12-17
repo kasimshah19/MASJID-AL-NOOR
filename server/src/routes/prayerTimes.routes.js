@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { PERMISSIONS } from '../config/permissions.js';
 import { protect, requirePasswordChangeResolved, requirePermission } from '../middleware/auth.js';
+import { authenticatedWriteLimiter, publicReadLimiter } from '../middleware/rateLimiters.js';
 import validate from '../middleware/validate.js';
 import {
   bulkUpdatePrayerTimesSchema,
@@ -15,13 +16,14 @@ import {
 
 const router = Router();
 
-router.get('/', getPrayerTimes);
+router.get('/', publicReadLimiter, getPrayerTimes);
 
 // Concurrency policy: last write wins
 router.put(
   '/',
   protect,
   requirePasswordChangeResolved,
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.PRAYER_UPDATE),
   validate({ body: bulkUpdatePrayerTimesSchema }),
   updateAllPrayerTimes
@@ -31,6 +33,7 @@ router.patch(
   '/:name',
   protect,
   requirePasswordChangeResolved,
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.PRAYER_UPDATE),
   validate({ params: prayerNameParamSchema, body: updatePrayerTimeSchema }),
   updateSinglePrayerTime

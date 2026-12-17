@@ -1,5 +1,5 @@
 import env from '../config/env.js';
-import { COOKIE_NAME } from '../config/constants.js';
+import { COOKIE_MODES, COOKIE_NAME } from '../config/constants.js';
 
 const DEFAULT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -30,12 +30,40 @@ const parseExpiresInMs = (expiresIn) => {
   return value * MULTIPLIERS[unit];
 };
 
-const getBaseCookieOptions = () => ({
-  httpOnly: true,
-  path: '/',
-  secure: env.isProd,
-  sameSite: env.isProd ? 'none' : 'lax',
-});
+/**
+ * Compute cookie options cleanly based on environment and COOKIE_MODE:
+ * - "proxy": same-origin rewrites (Vercel /api -> Render), uses SameSite=Lax + Secure
+ * - "cross-site": direct cross-domain calls, uses SameSite=None + Secure (Safari/strict browsers may block)
+ * - dev / ALLOW_INSECURE_LOCAL: Secure disabled so HTTP localhost cookies persist cleanly
+ */
+export const buildCookieOptions = ({
+  isProd,
+  cookieMode = COOKIE_MODES.PROXY,
+  allowInsecureLocal = false,
+} = {}) => {
+  if (!isProd || allowInsecureLocal) {
+    return {
+      httpOnly: true,
+      path: '/',
+      secure: false,
+      sameSite: 'lax',
+    };
+  }
+
+  return {
+    httpOnly: true,
+    path: '/',
+    secure: true,
+    sameSite: cookieMode === COOKIE_MODES.CROSS_SITE ? 'none' : 'lax',
+  };
+};
+
+const getBaseCookieOptions = () =>
+  buildCookieOptions({
+    isProd: env.isProd,
+    cookieMode: env.cookieMode,
+    allowInsecureLocal: env.allowInsecureLocal,
+  });
 
 /**
  * Attach the JWT auth token as an httpOnly cookie.

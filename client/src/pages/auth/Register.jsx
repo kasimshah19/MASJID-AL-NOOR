@@ -36,7 +36,7 @@ const registerSchema = z
   });
 
 const Register = () => {
-  useDocumentTitle('Create Account');
+  useDocumentTitle('Create Account', { noIndex: true });
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

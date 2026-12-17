@@ -3,6 +3,7 @@ import { ROLES } from '../config/constants.js';
 import { getPermissionsForRole } from '../config/permissions.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
+import { loginThrottle } from '../utils/loginThrottle.js';
 import { signToken } from '../utils/token.js';
 
 // Precomputed valid bcrypt cost-12 hash used for constant-time missing-user login checks
@@ -45,14 +46,22 @@ export const registerUser = async ({ name, email, password, phone }) => {
 export const loginUser = async ({ email, password }) => {
   const normalizedEmail = normalizeEmail(email);
 
+  if (loginThrottle.isBlocked(normalizedEmail)) {
+    throw ApiError.tooManyRequests(
+      'Too many failed login attempts for this account. Please try again in 15 minutes.'
+    );
+  }
+
   const user = await User.findOne({ email: normalizedEmail }).select('+password');
   if (!user) {
     await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+    loginThrottle.recordFailure(normalizedEmail);
     throw ApiError.unauthorized('Invalid email or password');
   }
 
   const isPasswordValid = await user.comparePassword(password);
   if (!isPasswordValid) {
+    loginThrottle.recordFailure(normalizedEmail);
     throw ApiError.unauthorized('Invalid email or password');
   }
 
@@ -61,6 +70,8 @@ export const loginUser = async ({ email, password }) => {
       'Your account has been deactivated. Please contact the masjid administration.'
     );
   }
+
+  loginThrottle.reset(normalizedEmail);
 
   const loginTime = new Date();
   // Fire-and-forget update safely wrapped so logging login timestamp can never break authentication

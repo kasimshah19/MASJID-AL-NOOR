@@ -6,6 +6,7 @@ import {
   requirePasswordChangeResolved,
   requirePermission,
 } from '../middleware/auth.js';
+import { authenticatedWriteLimiter, publicReadLimiter } from '../middleware/rateLimiters.js';
 import validate from '../middleware/validate.js';
 import {
   announcementIdParamsSchema,
@@ -25,6 +26,7 @@ const router = Router();
 
 router.get(
   '/',
+  publicReadLimiter,
   optionalAuth,
   validate({ query: listAnnouncementsQuerySchema }),
   getAnnouncements
@@ -32,6 +34,7 @@ router.get(
 
 router.get(
   '/:id',
+  publicReadLimiter,
   validate({ params: announcementIdParamsSchema }),
   getAnnouncementById
 );
@@ -40,6 +43,7 @@ router.post(
   '/',
   protect,
   requirePasswordChangeResolved,
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.ANNOUNCEMENT_CREATE),
   validate({ body: createAnnouncementSchema }),
   createAnnouncement
@@ -49,6 +53,7 @@ router.patch(
   '/:id',
   protect,
   requirePasswordChangeResolved,
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.ANNOUNCEMENT_EDIT_OWN),
   validate({ params: announcementIdParamsSchema, body: updateAnnouncementSchema }),
   updateAnnouncement
@@ -58,6 +63,7 @@ router.delete(
   '/:id',
   protect,
   requirePasswordChangeResolved,
+  authenticatedWriteLimiter,
   requirePermission(PERMISSIONS.ANNOUNCEMENT_DELETE_ANY),
   validate({ params: announcementIdParamsSchema }),
   deleteAnnouncement
