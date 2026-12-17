@@ -4,16 +4,20 @@ import Spinner from '../components/ui/Spinner.jsx';
 import Forbidden from '../pages/Forbidden.jsx';
 
 /**
- * Enforces role access inside ProtectedRoute.
- * Renders the Forbidden (403) page rather than silently redirecting.
- * Note: Server middleware remains the real security boundary.
+ * Enforces role and/or permission checks inside ProtectedRoute.
+ * Renders the Forbidden (403) page in place rather than silently redirecting.
+ * Route guards are UX convenience only — the server is always the real authority.
  */
-const RoleRoute = ({ allowedRoles = [] }) => {
-  const { user, loading, hasRole } = useAuth();
+const RoleRoute = ({
+  allowedRoles = [],
+  allowedPermissions = [],
+  children,
+}) => {
+  const { user, loading, hasRole, hasPermission } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-[50vh] flex items-center justify-center">
         <Spinner label="Checking permissions..." />
       </div>
     );
@@ -23,11 +27,17 @@ const RoleRoute = ({ allowedRoles = [] }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (!hasRole(...allowedRoles)) {
+  const roleAllowed =
+    allowedRoles.length === 0 || hasRole(...allowedRoles);
+  const permissionsAllowed =
+    allowedPermissions.length === 0 ||
+    allowedPermissions.every((perm) => hasPermission(perm));
+
+  if (!roleAllowed || !permissionsAllowed) {
     return <Forbidden />;
   }
 
-  return <Outlet />;
+  return children || <Outlet />;
 };
 
 export default RoleRoute;

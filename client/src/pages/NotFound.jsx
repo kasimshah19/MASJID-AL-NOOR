@@ -1,29 +1,29 @@
-import { Link } from 'react-router-dom';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import Card from '../components/ui/Card.jsx';
+import Button from '../components/ui/Button.jsx';
 
 /**
- * 404 Not Found page for unmatched frontend routes.
+ * 404 Not Found page rendered inside PublicLayout for unmatched routes.
  */
 const NotFound = () => {
+  useDocumentTitle('Page Not Found');
+
   return (
-    <div className="min-h-[60vh] flex items-center justify-center px-4">
+    <div className="min-h-[55vh] flex items-center justify-center px-4">
       <Card className="max-w-md w-full text-center space-y-5">
         <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+          <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">
             404 Not Found
           </p>
-          <h1 className="text-2xl font-bold text-slate-900">Page not found</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-bold text-ink">Page not found</h1>
+          <p className="text-sm text-ink-muted">
             The page you requested does not exist or has been moved.
           </p>
         </div>
 
-        <Link
-          to="/"
-          className="inline-block rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
-        >
+        <Button to="/" size="sm">
           Back to Home
-        </Link>
+        </Button>
       </Card>
     </div>
   );

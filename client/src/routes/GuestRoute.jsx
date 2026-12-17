@@ -5,13 +5,14 @@ import { getDashboardPath } from '../utils/roleRedirect.js';
 
 /**
  * Prevents already authenticated users from viewing guest-only pages (/login, /register).
+ * Route guards are UX convenience only — the server is always the real authority.
  */
-const GuestRoute = () => {
+const GuestRoute = ({ children }) => {
   const { user, isAuthenticated, loading } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100">
+      <div className="min-h-[50vh] flex items-center justify-center">
         <Spinner label="Checking session..." />
       </div>
     );
@@ -21,7 +22,7 @@ const GuestRoute = () => {
     return <Navigate to={getDashboardPath(user?.role)} replace />;
   }
 
-  return <Outlet />;
+  return children || <Outlet />;
 };
 
 export default GuestRoute;

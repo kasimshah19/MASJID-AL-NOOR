@@ -1,11 +1,20 @@
-import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { setUnauthorizedHandler } from '../api/axios.js';
 import * as authApi from '../api/auth.api.js';
 import AuthContext from './authContext.js';
 
+const AUTH_CHANNEL_NAME = 'masjid-auth';
+
 /**
- * Provides cookie-backed authentication and permission state across the application.
+ * Provides cookie-backed authentication, permissions, and cross-tab sync.
  * Never persists tokens, user objects, or permissions in localStorage/sessionStorage.
  */
 export const AuthProvider = ({ children }) => {
@@ -14,17 +23,78 @@ export const AuthProvider = ({ children }) => {
   const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const channelRef = useRef(null);
+
+  const postAuthEvent = useCallback((type) => {
+    try {
+      channelRef.current?.postMessage({ type });
+    } catch {
+      // Ignore if channel is unavailable or closed
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return undefined;
+
+    const channel = new BroadcastChannel(AUTH_CHANNEL_NAME);
+    channelRef.current = channel;
+
+    channel.onmessage = (event) => {
+      const eventType = event?.data?.type;
+      if (eventType === 'LOGOUT') {
+        startTransition(() => {
+          setUser(null);
+          setPermissions([]);
+          setError(null);
+          navigate('/login', { replace: true });
+        });
+      } else if (eventType === 'EXPIRED') {
+        startTransition(() => {
+          setUser(null);
+          setPermissions([]);
+          setError(null);
+          navigate('/login', { replace: true, state: { reason: 'expired' } });
+        });
+      }
+    };
+
+    return () => {
+      if (channelRef.current === channel) {
+        channelRef.current = null;
+      }
+      channel.close();
+    };
+  }, [navigate]);
 
   useEffect(() => {
     const unregister = setUnauthorizedHandler(() => {
+      postAuthEvent('EXPIRED');
       startTransition(() => {
         setUser(null);
         setPermissions([]);
-        navigate('/login', { replace: true });
+        navigate('/login', { replace: true, state: { reason: 'expired' } });
       });
     });
     return unregister;
-  }, [navigate]);
+  }, [navigate, postAuthEvent]);
+
+  const refreshUser = useCallback(async ({ signal } = {}) => {
+    try {
+      const result = await authApi.getMe({ signal });
+      setUser(result.user);
+      setPermissions(Array.isArray(result.permissions) ? result.permissions : []);
+      setError(null);
+      return result.user;
+    } catch (err) {
+      if (err?.isCanceled) return null;
+      setUser(null);
+      setPermissions([]);
+      if (err?.status !== 401) {
+        setError(err);
+      }
+      return null;
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -81,7 +151,8 @@ export const AuthProvider = ({ children }) => {
     try {
       await authApi.logout();
     } finally {
-      // Batch user clearing with React Router v7's transition-based navigate so ProtectedRoute never intercepts
+      postAuthEvent('LOGOUT');
+      // Batch user clearing with React Router v7's transition navigate so ProtectedRoute never intercepts
       startTransition(() => {
         setUser(null);
         setPermissions([]);
@@ -89,7 +160,7 @@ export const AuthProvider = ({ children }) => {
         navigate('/', { replace: true });
       });
     }
-  }, [navigate]);
+  }, [navigate, postAuthEvent]);
 
   const hasPermission = useCallback(
     (permission) => Boolean(permission && permissions.includes(permission)),
@@ -111,10 +182,22 @@ export const AuthProvider = ({ children }) => {
       login,
       register,
       logout,
+      refreshUser,
       hasPermission,
       hasRole,
     }),
-    [user, permissions, loading, error, login, register, logout, hasPermission, hasRole]
+    [
+      user,
+      permissions,
+      loading,
+      error,
+      login,
+      register,
+      logout,
+      refreshUser,
+      hasPermission,
+      hasRole,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

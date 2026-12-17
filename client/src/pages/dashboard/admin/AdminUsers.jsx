@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import useAuth from '../../../hooks/useAuth.js';
+import useDocumentTitle from '../../../hooks/useDocumentTitle.js';
 import { ROLE_VALUES } from '../../../config/permissions.js';
 import {
   getUsers,
@@ -7,7 +8,15 @@ import {
   updateUserStatus,
 } from '../../../api/users.api.js';
 import useFetch from '../../../hooks/useFetch.js';
+import PageHeader from '../../../components/ui/PageHeader.jsx';
 import Card from '../../../components/ui/Card.jsx';
+import Input from '../../../components/ui/Input.jsx';
+import Select from '../../../components/ui/Select.jsx';
+import Button from '../../../components/ui/Button.jsx';
+import Badge from '../../../components/ui/Badge.jsx';
+import RoleBadge from '../../../components/ui/RoleBadge.jsx';
+import ResponsiveTable from '../../../components/ui/ResponsiveTable.jsx';
+import Pagination from '../../../components/ui/Pagination.jsx';
 import Spinner from '../../../components/ui/Spinner.jsx';
 import ErrorMessage from '../../../components/ui/ErrorMessage.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
@@ -15,13 +24,8 @@ import ConfirmModal from '../../../components/ui/ConfirmModal.jsx';
 import Toast from '../../../components/ui/Toast.jsx';
 import { formatDate } from '../../../utils/formatTime.js';
 
-const ROLE_BADGE_CLASSES = {
-  ADMIN: 'bg-purple-100 text-purple-900',
-  IMAM: 'bg-emerald-100 text-emerald-900',
-  MEMBER: 'bg-slate-100 text-slate-800',
-};
-
 const AdminUsers = () => {
+  useDocumentTitle('User Management');
   const { user: currentUser } = useAuth();
 
   const [page, setPage] = useState(1);
@@ -101,62 +105,156 @@ const AdminUsers = () => {
     }
   };
 
-  const renderModalText = () => {
-    if (!pendingAction) return { title: '', message: '' };
-    if (pendingAction.type === 'role') {
-      return {
+  const modalText = !pendingAction
+    ? { title: '', message: '' }
+    : pendingAction.type === 'role'
+    ? {
         title: 'Confirm Role Change',
         message: `Change ${pendingAction.user.name}'s role from ${pendingAction.user.role} to ${pendingAction.nextRole}?`,
+      }
+    : {
+        title: pendingAction.nextIsActive ? 'Activate User' : 'Deactivate User',
+        message: pendingAction.nextIsActive
+          ? `Restore access for ${pendingAction.user.name}?`
+          : `Deactivate ${pendingAction.user.name}? They will be logged out on their next request.`,
       };
-    }
-    return {
-      title: pendingAction.nextIsActive ? 'Activate User' : 'Deactivate User',
-      message: pendingAction.nextIsActive
-        ? `Restore access for ${pendingAction.user.name}?`
-        : `Deactivate ${pendingAction.user.name}? They will be logged out on their next request.`,
-    };
+
+  const renderActions = (row) => {
+    const isSelf = row._id === currentUser?._id;
+    const selfTitle = isSelf ? 'You cannot change your own account here' : undefined;
+
+    return (
+      <div className="flex items-center gap-2">
+        <Select
+          aria-label={`Change role for ${row.name}`}
+          title={selfTitle}
+          disabled={isSelf}
+          value={row.role}
+          onChange={(e) => {
+            const nextRole = e.target.value;
+            if (nextRole !== row.role) {
+              setPendingAction({
+                type: 'role',
+                user: row,
+                nextRole,
+              });
+            }
+          }}
+          className="min-h-[36px] text-xs font-semibold w-auto"
+        >
+          {ROLE_VALUES.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+        </Select>
+
+        <Button
+          variant="outline"
+          size="sm"
+          title={selfTitle}
+          disabled={isSelf}
+          onClick={() =>
+            setPendingAction({
+              type: 'status',
+              user: row,
+              nextIsActive: !row.isActive,
+            })
+          }
+          className={
+            row.isActive
+              ? 'border-danger-300 text-danger-700 hover:bg-danger-50'
+              : 'border-primary-200 text-primary-700 hover:bg-primary-50'
+          }
+        >
+          {row.isActive ? 'Deactivate' : 'Activate'}
+        </Button>
+      </div>
+    );
   };
 
-  const modalText = renderModalText();
+  const columns = [
+    {
+      key: 'name',
+      header: 'Name',
+      render: (row) => (
+        <div>
+          <span>{row.name}</span>
+          {row._id === currentUser?._id && (
+            <span className="ml-1.5 text-[11px] font-normal text-primary-700">(You)</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'email',
+      header: 'Email',
+      className: 'text-ink-muted',
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      render: (row) => <RoleBadge role={row.role} />,
+    },
+    {
+      key: 'isActive',
+      header: 'Status',
+      render: (row) => (
+        <Badge variant={row.isActive ? 'success' : 'danger'}>
+          {row.isActive ? 'Active' : 'Deactivated'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'createdAt',
+      header: 'Joined',
+      className: 'text-ink-muted whitespace-nowrap',
+      render: (row) => formatDate(row.createdAt),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: renderActions,
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-        <p className="text-sm text-slate-600">
-          Manage member roles and account status across the masjid portal.
-        </p>
-      </div>
+      <PageHeader
+        title="User Management"
+        description="Manage member roles and account status across the masjid portal."
+      />
 
-      {/* Filters */}
-      <Card className="p-4">
+      <Card padding="sm">
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="user-search" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="user-search" className="block text-xs font-semibold text-ink mb-1">
               Search name or email
             </label>
-            <input
+            <Input
               id="user-search"
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search users..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+              className="text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="user-role-filter" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label
+              htmlFor="user-role-filter"
+              className="block text-xs font-semibold text-ink mb-1"
+            >
               Role
             </label>
-            <select
+            <Select
               id="user-role-filter"
               value={roleFilter}
               onChange={(e) => {
                 setRoleFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white"
             >
               <option value="ALL">All roles</option>
               {ROLE_VALUES.map((role) => (
@@ -164,26 +262,28 @@ const AdminUsers = () => {
                   {role}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
-            <label htmlFor="user-status-filter" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label
+              htmlFor="user-status-filter"
+              className="block text-xs font-semibold text-ink mb-1"
+            >
               Status
             </label>
-            <select
+            <Select
               id="user-status-filter"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white"
             >
               <option value="ALL">All statuses</option>
               <option value="true">Active</option>
               <option value="false">Deactivated</option>
-            </select>
+            </Select>
           </div>
         </div>
       </Card>
@@ -201,245 +301,43 @@ const AdminUsers = () => {
         />
       ) : (
         <div className="space-y-4">
-          {/* Desktop Table */}
-          <Card className="hidden md:block p-0 overflow-hidden">
-            <div tabIndex={0} role="region" aria-label="Users table" className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <caption className="sr-only">Registered masjid users</caption>
-                <thead className="bg-slate-100 border-b border-slate-200">
-                  <tr>
-                    <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase text-slate-700">
-                      Name
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase text-slate-700">
-                      Email
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase text-slate-700">
-                      Role
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase text-slate-700">
-                      Status
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase text-slate-700">
-                      Joined
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase text-slate-700">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 text-sm">
-                  {users.map((row) => {
-                    const isSelf = row._id === currentUser?._id;
-                    const selfTitle = isSelf
-                      ? 'You cannot change your own account here'
-                      : undefined;
+          <ResponsiveTable
+            caption="Registered masjid users"
+            columns={columns}
+            data={users}
+            renderMobileCard={(row) => (
+              <Card padding="sm" className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-ink">
+                      {row.name}{' '}
+                      {row._id === currentUser?._id && (
+                        <span className="text-xs text-primary-700">(You)</span>
+                      )}
+                    </p>
+                    <p className="text-xs text-ink-muted">{row.email}</p>
+                  </div>
+                  <RoleBadge role={row.role} />
+                </div>
 
-                    return (
-                      <tr key={row._id} className="bg-white">
-                        <th scope="row" className="px-4 py-3 font-semibold text-slate-900">
-                          <div>{row.name}</div>
-                          {isSelf && (
-                            <span className="text-[11px] font-normal text-emerald-700">
-                              (You)
-                            </span>
-                          )}
-                        </th>
-                        <td className="px-4 py-3 text-slate-600">{row.email}</td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                              ROLE_BADGE_CLASSES[row.role] || ROLE_BADGE_CLASSES.MEMBER
-                            }`}
-                          >
-                            {row.role}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              row.isActive
-                                ? 'bg-emerald-50 text-emerald-800'
-                                : 'bg-rose-50 text-rose-800'
-                            }`}
-                          >
-                            {row.isActive ? 'Active' : 'Deactivated'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
-                          {formatDate(row.createdAt)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <select
-                              aria-label={`Change role for ${row.name}`}
-                              title={selfTitle}
-                              disabled={isSelf}
-                              value={row.role}
-                              onChange={(e) => {
-                                const nextRole = e.target.value;
-                                if (nextRole !== row.role) {
-                                  setPendingAction({
-                                    type: 'role',
-                                    user: row,
-                                    nextRole,
-                                  });
-                                }
-                              }}
-                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                              {ROLE_VALUES.map((r) => (
-                                <option key={r} value={r}>
-                                  {r}
-                                </option>
-                              ))}
-                            </select>
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <Badge variant={row.isActive ? 'success' : 'danger'}>
+                    {row.isActive ? 'Active' : 'Deactivated'}
+                  </Badge>
+                  <span>Joined {formatDate(row.createdAt)}</span>
+                </div>
 
-                            <button
-                              type="button"
-                              title={selfTitle}
-                              disabled={isSelf}
-                              onClick={() =>
-                                setPendingAction({
-                                  type: 'status',
-                                  user: row,
-                                  nextIsActive: !row.isActive,
-                                })
-                              }
-                              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
-                                row.isActive
-                                  ? 'border-rose-300 text-rose-700 hover:bg-rose-50'
-                                  : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
-                              }`}
-                            >
-                              {row.isActive ? 'Deactivate' : 'Activate'}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+                <div className="pt-2 border-t border-border">{renderActions(row)}</div>
+              </Card>
+            )}
+          />
 
-          {/* Mobile Cards */}
-          <ul className="md:hidden space-y-3">
-            {users.map((row) => {
-              const isSelf = row._id === currentUser?._id;
-              const selfTitle = isSelf
-                ? 'You cannot change your own account here'
-                : undefined;
-
-              return (
-                <li key={row._id}>
-                  <Card className="space-y-3 p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-bold text-slate-900">
-                          {row.name} {isSelf && <span className="text-xs text-emerald-700">(You)</span>}
-                        </p>
-                        <p className="text-xs text-slate-600">{row.email}</p>
-                      </div>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                          ROLE_BADGE_CLASSES[row.role] || ROLE_BADGE_CLASSES.MEMBER
-                        }`}
-                      >
-                        {row.role}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-semibold ${
-                          row.isActive
-                            ? 'bg-emerald-50 text-emerald-800'
-                            : 'bg-rose-50 text-rose-800'
-                        }`}
-                      >
-                        {row.isActive ? 'Active' : 'Deactivated'}
-                      </span>
-                      <span>Joined {formatDate(row.createdAt)}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                      <select
-                        aria-label={`Change role for ${row.name}`}
-                        title={selfTitle}
-                        disabled={isSelf}
-                        value={row.role}
-                        onChange={(e) => {
-                          const nextRole = e.target.value;
-                          if (nextRole !== row.role) {
-                            setPendingAction({
-                              type: 'role',
-                              user: row,
-                              nextRole,
-                            });
-                          }
-                        }}
-                        className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 disabled:opacity-50"
-                      >
-                        {ROLE_VALUES.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-
-                      <button
-                        type="button"
-                        title={selfTitle}
-                        disabled={isSelf}
-                        onClick={() =>
-                          setPendingAction({
-                            type: 'status',
-                            user: row,
-                            nextIsActive: !row.isActive,
-                          })
-                        }
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer ${
-                          row.isActive
-                            ? 'border-rose-300 text-rose-700 hover:bg-rose-50'
-                            : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {row.isActive ? 'Deactivate' : 'Activate'}
-                      </button>
-                    </div>
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Pagination */}
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-xs text-slate-600">
-              Page {pagination.page} of {Math.max(pagination.totalPages, 1)} ({pagination.total}{' '}
-              total)
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={pagination.page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={pagination.page >= pagination.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

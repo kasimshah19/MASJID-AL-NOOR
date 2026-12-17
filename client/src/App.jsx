@@ -1,17 +1,15 @@
-import { BrowserRouter } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext.jsx';
-import AppRouter from './routes/AppRouter.jsx';
+import { RouterProvider } from 'react-router-dom';
+import ErrorBoundary from './components/common/ErrorBoundary.jsx';
+import router from './routes/index.jsx';
 
 /**
- * Root application component wrapping routing and cookie-backed AuthContext.
+ * Root application component wrapping global error boundary and data router.
  */
 const App = () => {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRouter />
-      </AuthProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <RouterProvider router={router} />
+    </ErrorBoundary>
   );
 };
 

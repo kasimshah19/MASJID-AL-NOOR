@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import api from '../../api/axios.js';
 import useAuth from '../../hooks/useAuth.js';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import { PERMISSIONS, PERMISSION_VALUES, ROLES, ROLE_VALUES } from '../../config/permissions.js';
+import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Badge from '../../components/ui/Badge.jsx';
+import RoleBadge from '../../components/ui/RoleBadge.jsx';
+import Select from '../../components/ui/Select.jsx';
 
-// Visual reference copy of the backend permission matrix (server/src/config/permissions.js is the source of truth)
 const VISUAL_MATRIX_REFERENCE = {
   [ROLES.ADMIN]: PERMISSION_VALUES,
   [ROLES.IMAM]: [
@@ -52,10 +57,8 @@ const getExpectedOutcome = (probeKey, role, permissionParam) => {
   }
 };
 
-/**
- * Development-only RBAC Matrix & Endpoint Probe page (/dev/rbac).
- */
 const RbacCheck = () => {
+  useDocumentTitle('Dev RBAC Check');
   const { user, permissions } = useAuth();
   const [selectedPermission, setSelectedPermission] = useState(PERMISSIONS.PRAYER_UPDATE);
   const [probeResults, setProbeResults] = useState({});
@@ -125,47 +128,38 @@ const RbacCheck = () => {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-slate-900">Dev RBAC Check</h1>
-        <p className="text-sm text-slate-600">
-          Inspect active permissions and probe backend authorization endpoints (dev only).
-        </p>
-      </div>
+      <PageHeader
+        title="Dev RBAC Check"
+        description="Inspect active permissions and probe backend authorization endpoints (dev only)."
+      />
 
-      {/* Current User & Permissions */}
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900">Current Session</h2>
-          <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-bold text-emerald-800">
-            {user?.role || 'GUEST'}
-          </span>
+          <h2 className="text-base font-bold text-ink">Current Session</h2>
+          {user?.role ? <RoleBadge role={user.role} /> : <Badge>GUEST</Badge>}
         </div>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-ink-muted">
           {user ? `${user.name} (${user.email})` : 'Not logged in — probes will expect 401.'}
         </p>
         <div className="flex flex-wrap gap-1.5">
           {permissions.length === 0 ? (
-            <span className="text-xs text-slate-500">No permissions</span>
+            <span className="text-xs text-ink-muted">No permissions</span>
           ) : (
             permissions.map((p) => (
-              <span
-                key={p}
-                className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-800"
-              >
+              <Badge key={p} variant="neutral" className="font-mono text-[11px]">
                 {p}
-              </span>
+              </Badge>
             ))
           )}
         </div>
       </Card>
 
-      {/* Visual Matrix Reference */}
       <Card className="space-y-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-ink">
             Permission Matrix (Visual Reference)
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-muted">
             Visual copy of the backend matrix highlighting your current role column. Server
             enforcement is the real authority.
           </p>
@@ -174,9 +168,9 @@ const RbacCheck = () => {
         <div tabIndex={0} role="region" aria-label="Permission matrix" className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <caption className="sr-only">Role permission matrix</caption>
-            <thead className="bg-slate-100 border-b border-slate-200">
+            <thead className="bg-surface-muted border-b border-border">
               <tr>
-                <th scope="col" className="px-3 py-2 font-semibold text-slate-700">
+                <th scope="col" className="px-3 py-2 font-semibold text-ink-muted">
                   Permission
                 </th>
                 {ROLE_VALUES.map((role) => (
@@ -185,8 +179,8 @@ const RbacCheck = () => {
                     scope="col"
                     className={`px-3 py-2 text-center font-semibold ${
                       user?.role === role
-                        ? 'bg-emerald-100 text-emerald-900'
-                        : 'text-slate-700'
+                        ? 'bg-primary-100 text-primary-900'
+                        : 'text-ink-muted'
                     }`}
                   >
                     {role}
@@ -194,10 +188,10 @@ const RbacCheck = () => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-border">
               {PERMISSION_VALUES.map((perm) => (
                 <tr key={perm}>
-                  <th scope="row" className="px-3 py-2 font-mono text-slate-800">
+                  <th scope="row" className="px-3 py-2 font-mono text-ink">
                     {perm}
                   </th>
                   {ROLE_VALUES.map((role) => {
@@ -207,8 +201,8 @@ const RbacCheck = () => {
                       <td
                         key={role}
                         className={`px-3 py-2 text-center font-bold ${
-                          isCurrentCol ? 'bg-emerald-50/70' : ''
-                        } ${allowed ? 'text-emerald-700' : 'text-slate-400'}`}
+                          isCurrentCol ? 'bg-primary-50/70' : ''
+                        } ${allowed ? 'text-primary-700' : 'text-slate-400'}`}
                       >
                         {allowed ? '✓' : '✗'}
                       </td>
@@ -221,26 +215,25 @@ const RbacCheck = () => {
         </div>
       </Card>
 
-      {/* Endpoint Probes */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-slate-900">Backend RBAC Probes</h2>
+          <h2 className="text-base font-bold text-ink">Backend RBAC Probes</h2>
           <div className="flex items-center gap-2">
-            <label htmlFor="probe-perm-select" className="text-xs font-semibold text-slate-700">
+            <label htmlFor="probe-perm-select" className="text-xs font-semibold text-ink">
               Dynamic permission:
             </label>
-            <select
+            <Select
               id="probe-perm-select"
               value={selectedPermission}
               onChange={(e) => setSelectedPermission(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono text-slate-800"
+              className="w-auto min-h-[36px] font-mono text-xs"
             >
               {PERMISSION_VALUES.map((perm) => (
                 <option key={perm} value={perm}>
                   {perm}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -251,47 +244,40 @@ const RbacCheck = () => {
               <Card key={probe.key} className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">{probe.label}</h3>
-                    <p className="text-xs font-mono text-slate-500">GET /api{probe.path}</p>
+                    <h3 className="text-sm font-bold text-ink">{probe.label}</h3>
+                    <p className="text-xs font-mono text-ink-muted">GET /api{probe.path}</p>
                   </div>
-                  <button
-                    type="button"
-                    disabled={probingKey === probe.key}
+                  <Button
+                    size="sm"
+                    loading={probingKey === probe.key}
                     onClick={() => runProbe(probe)}
-                    className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
                   >
                     {probingKey === probe.key ? 'Probing...' : 'Probe'}
-                  </button>
+                  </Button>
                 </div>
 
                 {result && (
-                  <div className="space-y-2 pt-2 border-t border-slate-100 text-xs">
+                  <div className="space-y-2 pt-2 border-t border-border text-xs">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 font-bold ${
-                          result.pass
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800'
-                        }`}
-                      >
+                      <Badge variant={result.pass ? 'success' : 'danger'}>
                         {result.pass ? 'PASS' : 'FAIL'}
+                      </Badge>
+                      <span>
+                        HTTP: <strong className="text-ink">{result.status}</strong>
                       </span>
                       <span>
-                        HTTP: <strong>{result.status}</strong>
+                        Time: <strong className="text-ink">{result.durationMs} ms</strong>
                       </span>
-                      <span>
-                        Time: <strong>{result.durationMs} ms</strong>
-                      </span>
-                      <span className="text-slate-500">
+                      <span className="text-ink-muted">
                         Expected for my role: <strong>{result.expectedLabel}</strong>
                       </span>
                     </div>
 
-                    <details className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                      <summary className="cursor-pointer font-semibold text-slate-700">
+                    <details className="rounded-lg border border-border bg-surface-muted p-2">
+                      <summary className="cursor-pointer font-semibold text-ink">
                         Raw JSON
                       </summary>
-                      <pre className="mt-2 max-h-40 overflow-auto text-[11px] text-slate-800">
+                      <pre className="mt-2 max-h-40 overflow-auto text-[11px] text-ink">
                         <code>{JSON.stringify(result.payload, null, 2)}</code>
                       </pre>
                     </details>

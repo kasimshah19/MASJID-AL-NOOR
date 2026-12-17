@@ -1,153 +1,129 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import useAuth from '../../hooks/useAuth.js';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import { getDashboardPath } from '../../utils/roleRedirect.js';
+import { getSafeRedirect } from '../../utils/safeRedirect.js';
+import Button from '../../components/ui/Button.jsx';
+import Input from '../../components/ui/Input.jsx';
+import PasswordInput from '../../components/ui/PasswordInput.jsx';
+import FormField from '../../components/ui/FormField.jsx';
 
-const mapFieldErrors = (errors = []) => {
-  const map = {};
-  for (const item of errors) {
-    if (item?.field && !map[item.field]) {
-      map[item.field] = item.message;
-    }
-  }
-  return map;
-};
+// Mirrors backend loginSchema in server/src/validators/user.validator.js
+const loginSchema = z.object({
+  email: z.string().trim().email('Please provide a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+});
 
 const Login = () => {
+  useDocumentTitle('Sign in');
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [serverError, setServerError] = useState('');
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [generalError, setGeneralError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({});
+  const {
+    register: registerField,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
 
+  const isExpiredSession = location.state?.reason === 'expired';
   const fromLocation = location.state?.from;
-  const redirectTarget = fromLocation?.pathname
-    ? `${fromLocation.pathname}${fromLocation.search || ''}`
+  const rawFrom = fromLocation?.pathname
+    ? `${fromLocation.pathname}${fromLocation.search || ''}${fromLocation.hash || ''}`
     : null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setGeneralError('');
-    setFieldErrors({});
-    setSubmitting(true);
+  const onSubmit = async (values) => {
+    setServerError('');
 
     try {
-      const user = await login({ email, password });
-      navigate(redirectTarget || getDashboardPath(user.role), { replace: true });
+      const user = await login(values);
+      const fallback = getDashboardPath(user?.role);
+      const target = getSafeRedirect(rawFrom, fallback);
+      navigate(target, { replace: true });
     } catch (err) {
-      if (Array.isArray(err?.errors) && err.errors.length > 0) {
-        setFieldErrors(mapFieldErrors(err.errors));
+      if (Array.isArray(err?.errors)) {
+        for (const item of err.errors) {
+          if (item?.field === 'email' || item?.field === 'password') {
+            setError(item.field, { type: 'server', message: item.message });
+          }
+        }
       }
-      setGeneralError(err?.message || 'Unable to sign in. Please try again.');
-    } finally {
-      setSubmitting(false);
+      setServerError(err?.message || 'Unable to sign in. Please try again.');
     }
   };
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
-        <p className="text-sm text-slate-600">
-          Access your Masjid Al-Noor account.
-        </p>
+        <h1 className="text-2xl font-bold text-ink">Sign in</h1>
+        <p className="text-sm text-ink-muted">Access your Masjid Al-Noor account.</p>
       </div>
 
-      {generalError && (
+      {isExpiredSession && !serverError && (
         <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          role="status"
+          className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900"
         >
-          {generalError}
+          Your session expired. Please log in again.
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="space-y-1.5">
-          <label htmlFor="login-email" className="block text-sm font-medium text-slate-800">
-            Email address <span aria-hidden="true" className="text-rose-600">*</span>
-          </label>
-          <input
-            id="login-email"
-            name="email"
+      {serverError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-900"
+        >
+          {serverError}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <FormField
+          id="login-email"
+          label="Email address"
+          required
+          error={errors.email?.message}
+        >
+          <Input
             type="email"
+            autoFocus
             autoComplete="email"
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            required
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: '' }));
-            }}
-            aria-invalid={Boolean(fieldErrors.email)}
-            aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
-            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-emerald-600"
+            {...registerField('email')}
           />
-          {fieldErrors.email && (
-            <p id="login-email-error" className="text-xs text-rose-700">
-              {fieldErrors.email}
-            </p>
-          )}
-        </div>
+        </FormField>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium text-slate-800"
-            >
-              Password <span aria-hidden="true" className="text-rose-600">*</span>
-            </label>
-            <button
-              type="button"
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          </div>
-          <input
-            id="login-password"
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: '' }));
-            }}
-            aria-invalid={Boolean(fieldErrors.password)}
-            aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
-            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-emerald-600"
-          />
-          {fieldErrors.password && (
-            <p id="login-password-error" className="text-xs text-rose-700">
-              {fieldErrors.password}
-            </p>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+        <FormField
+          id="login-password"
+          label="Password"
+          required
+          error={errors.password?.message}
         >
-          {submitting ? 'Signing in...' : 'Sign in'}
-        </button>
+          <PasswordInput
+            autoComplete="current-password"
+            {...registerField('password')}
+          />
+        </FormField>
+
+        <Button type="submit" loading={isSubmitting} className="w-full">
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
+        </Button>
       </form>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-ink-muted">
         New to Masjid Al-Noor?{' '}
-        <Link to="/register" className="font-semibold text-emerald-700 hover:underline">
+        <Link to="/register" className="font-semibold text-primary-700 hover:underline">
           Create a Member account
         </Link>
       </p>

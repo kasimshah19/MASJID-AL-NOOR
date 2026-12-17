@@ -1,259 +1,215 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Check, Circle } from 'lucide-react';
 import useAuth from '../../hooks/useAuth.js';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import { getDashboardPath } from '../../utils/roleRedirect.js';
+import { getSafeRedirect } from '../../utils/safeRedirect.js';
+import Button from '../../components/ui/Button.jsx';
+import Input from '../../components/ui/Input.jsx';
+import PasswordInput from '../../components/ui/PasswordInput.jsx';
+import FormField from '../../components/ui/FormField.jsx';
 
-const mapFieldErrors = (errors = []) => {
-  const map = {};
-  for (const item of errors) {
-    if (item?.field && !map[item.field]) {
-      map[item.field] = item.message;
-    }
-  }
-  return map;
-};
+// Mirrors backend registerSchema in server/src/validators/user.validator.js + confirmPassword match
+const registerSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Name must be at least 2 characters')
+      .max(60, 'Name cannot exceed 60 characters'),
+    email: z.string().trim().email('Please provide a valid email address'),
+    phone: z.string().trim().max(30, 'Phone cannot exceed 30 characters').optional(),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .regex(/[a-zA-Z]/, 'Password must contain at least one letter')
+      .regex(/[0-9]/, 'Password must contain at least one number'),
+    confirmPassword: z.string().min(1, 'Please confirm your password'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Passwords do not match',
+  });
 
 const Register = () => {
-  const { register } = useAuth();
+  useDocumentTitle('Create Account');
+  const { register: registerUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [serverError, setServerError] = useState('');
 
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [generalError, setGeneralError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({});
+  const {
+    register: registerField,
+    handleSubmit,
+    control,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      phone: '',
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  const passwordValue = useWatch({ control, name: 'password', defaultValue: '' });
+  const passwordRules = [
+    { label: 'At least 8 characters', met: passwordValue.length >= 8 },
+    { label: 'At least one letter', met: /[a-zA-Z]/.test(passwordValue) },
+    { label: 'At least one number', met: /[0-9]/.test(passwordValue) },
+  ];
 
   const fromLocation = location.state?.from;
-  const redirectTarget = fromLocation?.pathname
-    ? `${fromLocation.pathname}${fromLocation.search || ''}`
+  const rawFrom = fromLocation?.pathname
+    ? `${fromLocation.pathname}${fromLocation.search || ''}${fromLocation.hash || ''}`
     : null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setGeneralError('');
-    setFieldErrors({});
-
-    if (password !== confirmPassword) {
-      setFieldErrors({ confirmPassword: 'Passwords do not match' });
-      return;
-    }
-
-    setSubmitting(true);
+  const onSubmit = async (values) => {
+    setServerError('');
 
     try {
+      // Never send role or confirmPassword
       const payload = {
-        name,
-        email,
-        password,
-        ...(phone.trim() ? { phone: phone.trim() } : {}),
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        ...(values.phone ? { phone: values.phone } : {}),
       };
-      const user = await register(payload);
-      navigate(redirectTarget || getDashboardPath(user.role), { replace: true });
+      const user = await registerUser(payload);
+      const fallback = getDashboardPath(user?.role);
+      const target = getSafeRedirect(rawFrom, fallback);
+      navigate(target, { replace: true });
     } catch (err) {
-      if (Array.isArray(err?.errors) && err.errors.length > 0) {
-        setFieldErrors(mapFieldErrors(err.errors));
+      if (Array.isArray(err?.errors)) {
+        for (const item of err.errors) {
+          if (['name', 'email', 'phone', 'password'].includes(item?.field)) {
+            setError(item.field, { type: 'server', message: item.message });
+          }
+        }
       }
-      setGeneralError(err?.message || 'Unable to register. Please try again.');
-    } finally {
-      setSubmitting(false);
+      setServerError(err?.message || 'Unable to register. Please try again.');
     }
   };
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-slate-900">Create account</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-ink">Create account</h1>
+        <p className="text-sm text-ink-muted">
           Public registration creates a Member account.
         </p>
       </div>
 
-      {generalError && (
+      {serverError && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-900"
         >
-          {generalError}
+          {serverError}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="space-y-1.5">
-          <label htmlFor="register-name" className="block text-sm font-medium text-slate-800">
-            Full name <span aria-hidden="true" className="text-rose-600">*</span>
-          </label>
-          <input
-            id="register-name"
-            name="name"
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <FormField
+          id="register-name"
+          label="Full name"
+          required
+          error={errors.name?.message}
+        >
+          <Input
             type="text"
+            autoFocus
             autoComplete="name"
-            required
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: '' }));
-            }}
-            aria-invalid={Boolean(fieldErrors.name)}
-            aria-describedby={fieldErrors.name ? 'register-name-error' : undefined}
-            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-emerald-600"
+            {...registerField('name')}
           />
-          {fieldErrors.name && (
-            <p id="register-name-error" className="text-xs text-rose-700">
-              {fieldErrors.name}
-            </p>
-          )}
-        </div>
+        </FormField>
 
-        <div className="space-y-1.5">
-          <label htmlFor="register-email" className="block text-sm font-medium text-slate-800">
-            Email address <span aria-hidden="true" className="text-rose-600">*</span>
-          </label>
-          <input
-            id="register-email"
-            name="email"
+        <FormField
+          id="register-email"
+          label="Email address"
+          required
+          error={errors.email?.message}
+        >
+          <Input
             type="email"
             autoComplete="email"
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            required
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: '' }));
-            }}
-            aria-invalid={Boolean(fieldErrors.email)}
-            aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
-            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-emerald-600"
+            {...registerField('email')}
           />
-          {fieldErrors.email && (
-            <p id="register-email-error" className="text-xs text-rose-700">
-              {fieldErrors.email}
-            </p>
-          )}
-        </div>
+        </FormField>
 
-        <div className="space-y-1.5">
-          <label htmlFor="register-phone" className="block text-sm font-medium text-slate-800">
-            Phone <span className="text-xs font-normal text-slate-500">(optional)</span>
-          </label>
-          <input
-            id="register-phone"
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => {
-              setPhone(e.target.value);
-              if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: '' }));
-            }}
-            aria-invalid={Boolean(fieldErrors.phone)}
-            aria-describedby={fieldErrors.phone ? 'register-phone-error' : undefined}
-            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-emerald-600"
-          />
-          {fieldErrors.phone && (
-            <p id="register-phone-error" className="text-xs text-rose-700">
-              {fieldErrors.phone}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="register-password"
-              className="block text-sm font-medium text-slate-800"
-            >
-              Password <span aria-hidden="true" className="text-rose-600">*</span>
-            </label>
-            <button
-              type="button"
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          </div>
-          <p id="register-password-hint" className="text-xs text-slate-500">
-            Minimum 8 characters with at least one letter and one number.
-          </p>
-          <input
-            id="register-password"
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: '' }));
-            }}
-            aria-invalid={Boolean(fieldErrors.password)}
-            aria-describedby={
-              fieldErrors.password
-                ? 'register-password-hint register-password-error'
-                : 'register-password-hint'
-            }
-            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-emerald-600"
-          />
-          {fieldErrors.password && (
-            <p id="register-password-error" className="text-xs text-rose-700">
-              {fieldErrors.password}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <label
-            htmlFor="register-confirm-password"
-            className="block text-sm font-medium text-slate-800"
-          >
-            Confirm password <span aria-hidden="true" className="text-rose-600">*</span>
-          </label>
-          <input
-            id="register-confirm-password"
-            name="confirmPassword"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            value={confirmPassword}
-            onChange={(e) => {
-              setConfirmPassword(e.target.value);
-              if (fieldErrors.confirmPassword) {
-                setFieldErrors((p) => ({ ...p, confirmPassword: '' }));
-              }
-            }}
-            aria-invalid={Boolean(fieldErrors.confirmPassword)}
-            aria-describedby={
-              fieldErrors.confirmPassword ? 'register-confirm-error' : undefined
-            }
-            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-emerald-600"
-          />
-          {fieldErrors.confirmPassword && (
-            <p id="register-confirm-error" className="text-xs text-rose-700">
-              {fieldErrors.confirmPassword}
-            </p>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+        <FormField
+          id="register-phone"
+          label="Phone (optional)"
+          error={errors.phone?.message}
         >
-          {submitting ? 'Creating account...' : 'Create account'}
-        </button>
+          <Input type="tel" autoComplete="tel" {...registerField('phone')} />
+        </FormField>
+
+        <div className="space-y-2">
+          <FormField
+            id="register-password"
+            label="Password"
+            required
+            error={errors.password?.message}
+          >
+            <PasswordInput
+              autoComplete="new-password"
+              {...registerField('password')}
+            />
+          </FormField>
+
+          <ul
+            aria-label="Password requirements"
+            className="space-y-1 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs"
+          >
+            {passwordRules.map((rule) => (
+              <li
+                key={rule.label}
+                className={`flex items-center gap-1.5 ${
+                  rule.met ? 'text-success-800 font-medium' : 'text-ink-muted'
+                }`}
+              >
+                {rule.met ? (
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Circle className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+                )}
+                <span>{rule.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <FormField
+          id="register-confirm-password"
+          label="Confirm password"
+          required
+          error={errors.confirmPassword?.message}
+        >
+          <PasswordInput
+            autoComplete="new-password"
+            {...registerField('confirmPassword')}
+          />
+        </FormField>
+
+        <Button type="submit" loading={isSubmitting} className="w-full">
+          {isSubmitting ? 'Creating account...' : 'Create account'}
+        </Button>
       </form>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-ink-muted">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-emerald-700 hover:underline">
+        <Link to="/login" className="font-semibold text-primary-700 hover:underline">
           Sign in
         </Link>
       </p>

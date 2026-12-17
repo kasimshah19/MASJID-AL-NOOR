@@ -4,16 +4,15 @@ import Spinner from '../components/ui/Spinner.jsx';
 
 /**
  * Guards authenticated routes.
- * Note: Strict role-based access (blocking a MEMBER from /dashboard/admin) is Phase 3.
- * Phase 2 only enforces whether the visitor is logged in.
+ * Route guards are UX convenience only — the server is always the real authority.
  */
-const ProtectedRoute = () => {
+const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-[50vh] flex items-center justify-center">
         <Spinner label="Checking authentication..." />
       </div>
     );
@@ -23,7 +22,7 @@ const ProtectedRoute = () => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return <Outlet />;
+  return children || <Outlet />;
 };
 
 export default ProtectedRoute;

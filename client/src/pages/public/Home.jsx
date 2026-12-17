@@ -4,19 +4,18 @@ import { getSettings } from '../../api/settings.api.js';
 import { getPrayerTimes } from '../../api/prayerTimes.api.js';
 import { getAnnouncements } from '../../api/announcements.api.js';
 import useFetch from '../../hooks/useFetch.js';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import Card from '../../components/ui/Card.jsx';
-import Spinner from '../../components/ui/Spinner.jsx';
+import Badge from '../../components/ui/Badge.jsx';
+import Skeleton from '../../components/ui/Skeleton.jsx';
 import ErrorMessage from '../../components/ui/ErrorMessage.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
+import AnnouncementBadge from '../../components/public/AnnouncementBadge.jsx';
 import { formatDate, formatTime12h } from '../../utils/formatTime.js';
 
-const CATEGORY_STYLES = {
-  NOTICE: 'bg-amber-100 text-amber-900',
-  UPDATE: 'bg-sky-100 text-sky-900',
-  PROGRAM: 'bg-emerald-100 text-emerald-900',
-};
-
 const Home = () => {
+  useDocumentTitle('Home');
+
   const fetchSettings = useCallback(({ signal }) => getSettings({ signal }), []);
   const fetchPrayers = useCallback(({ signal }) => getPrayerTimes({ signal }), []);
   const fetchLatestAnnouncements = useCallback(
@@ -34,18 +33,18 @@ const Home = () => {
 
   return (
     <div className="space-y-8">
-      {/* Hero / Masjid Welcome */}
-      <Card className="bg-gradient-to-br from-emerald-900 to-emerald-800 text-white border-emerald-900">
+      <Card className="bg-gradient-to-br from-primary-900 to-primary-800 text-white border-primary-900">
         {settingsState.loading ? (
-          <div className="py-6 text-center text-emerald-100 text-sm">
-            Loading masjid details...
+          <div className="py-6 space-y-3 max-w-md mx-auto">
+            <Skeleton className="h-8 bg-primary-700/60" />
+            <Skeleton className="h-5 bg-primary-700/60 w-2/3 mx-auto" />
           </div>
         ) : settingsState.error ? (
           <ErrorMessage error={settingsState.error} onRetry={settingsState.refetch} />
         ) : (
           <div className="text-center space-y-4 py-2">
             <p
-              className="font-arabic text-4xl sm:text-5xl font-bold text-emerald-100"
+              className="font-arabic text-4xl sm:text-5xl font-bold text-primary-100"
               dir="rtl"
               lang="ar"
             >
@@ -55,12 +54,12 @@ const Home = () => {
               {settings?.name || 'MASJID AL-NOOR'}
             </h1>
             {settings?.tagline && (
-              <p className="text-sm uppercase tracking-widest text-emerald-200 font-semibold">
+              <p className="text-sm uppercase tracking-widest text-accent-200 font-semibold">
                 {settings.tagline}
               </p>
             )}
             {settings?.welcomeMessage && (
-              <p className="max-w-2xl mx-auto text-sm sm:text-base text-emerald-50/95 leading-relaxed">
+              <p className="max-w-2xl mx-auto text-sm sm:text-base text-primary-50/95 leading-relaxed">
                 {settings.welcomeMessage}
               </p>
             )}
@@ -68,15 +67,14 @@ const Home = () => {
         )}
       </Card>
 
-      {/* Next Prayer Highlight */}
       <section aria-labelledby="next-prayer-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="next-prayer-heading" className="text-lg font-bold text-slate-900">
+          <h2 id="next-prayer-heading" className="text-lg font-bold text-ink">
             Next Upcoming Prayer
           </h2>
           <Link
             to="/prayer-times"
-            className="text-sm font-medium text-emerald-700 hover:underline"
+            className="text-sm font-medium text-primary-700 hover:underline"
           >
             View full timetable
           </Link>
@@ -84,41 +82,37 @@ const Home = () => {
 
         {prayersState.loading ? (
           <Card>
-            <Spinner label="Loading prayer times..." />
+            <Skeleton lines={2} />
           </Card>
         ) : prayersState.error ? (
           <ErrorMessage error={prayersState.error} onRetry={prayersState.refetch} />
         ) : nextPrayer ? (
-          <Card className="border-emerald-200 bg-emerald-50/60">
+          <Card className="border-primary-200 bg-primary-50/60">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-primary-800">
                     Next Jamaat
                   </span>
                   {nextPrayer.isTomorrow && (
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                      Tomorrow
-                    </span>
+                    <Badge variant="primary">Tomorrow</Badge>
                   )}
                 </div>
-                <p className="text-2xl font-bold text-slate-900 mt-1">
-                  {nextPrayer.name}
-                </p>
+                <p className="text-2xl font-bold text-ink mt-1">{nextPrayer.name}</p>
               </div>
 
               <div className="flex gap-6 sm:gap-8">
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-slate-500">Azaan</p>
-                  <p className="text-lg font-semibold text-slate-800">
+                  <p className="text-xs uppercase tracking-wide text-ink-muted">Azaan</p>
+                  <p className="text-lg font-semibold text-ink">
                     {formatTime12h(nextPrayer.azaanTime)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-emerald-700 font-semibold">
+                  <p className="text-xs uppercase tracking-wide text-primary-800 font-semibold">
                     Jamaat
                   </p>
-                  <p className="text-lg font-bold text-emerald-900">
+                  <p className="text-lg font-bold text-primary-900">
                     {formatTime12h(nextPrayer.jamaatTime)}
                   </p>
                 </div>
@@ -133,24 +127,27 @@ const Home = () => {
         )}
       </section>
 
-      {/* Latest 3 Announcements */}
       <section aria-labelledby="latest-announcements-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="latest-announcements-heading" className="text-lg font-bold text-slate-900">
+          <h2 id="latest-announcements-heading" className="text-lg font-bold text-ink">
             Latest Announcements
           </h2>
           <Link
             to="/announcements"
-            className="text-sm font-medium text-emerald-700 hover:underline"
+            className="text-sm font-medium text-primary-700 hover:underline"
           >
             All announcements
           </Link>
         </div>
 
         {announcementsState.loading ? (
-          <Card>
-            <Spinner label="Loading announcements..." />
-          </Card>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Card key={i}>
+                <Skeleton lines={4} />
+              </Card>
+            ))}
+          </div>
         ) : announcementsState.error ? (
           <ErrorMessage
             error={announcementsState.error}
@@ -168,24 +165,14 @@ const Home = () => {
                 <Card className="h-full flex flex-col justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          CATEGORY_STYLES[item.category] || 'bg-slate-100 text-slate-800'
-                        }`}
-                      >
-                        {item.category}
-                      </span>
-                      {item.isPinned && (
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                          Pinned
-                        </span>
-                      )}
+                      <AnnouncementBadge category={item.category} />
+                      {item.isPinned && <Badge variant="primary">Pinned</Badge>}
                     </div>
-                    <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
-                    <p className="text-sm text-slate-600 line-clamp-3">{item.content}</p>
+                    <h3 className="text-base font-bold text-ink">{item.title}</h3>
+                    <p className="text-sm text-ink-muted line-clamp-3">{item.content}</p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-border text-xs text-ink-muted flex items-center justify-between gap-2">
                     <span>{item.author?.name || 'Masjid Admin'}</span>
                     <span>{formatDate(item.createdAt)}</span>
                   </div>

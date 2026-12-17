@@ -1,5 +1,5 @@
 /**
- * Client-side role and permission constants (mirrors backend constants).
+ * Client-side role, permission, and domain enum constants (mirrors backend constants).
  * IMPORTANT: Security always lives on the server. The frontend only hides or shows UI.
  */
 
@@ -25,3 +25,13 @@ export const PERMISSIONS = Object.freeze({
 });
 
 export const PERMISSION_VALUES = Object.freeze(Object.values(PERMISSIONS));
+
+export const ANNOUNCEMENT_CATEGORIES = Object.freeze({
+  NOTICE: 'NOTICE',
+  UPDATE: 'UPDATE',
+  PROGRAM: 'PROGRAM',
+});
+
+export const ANNOUNCEMENT_CATEGORY_VALUES = Object.freeze(
+  Object.values(ANNOUNCEMENT_CATEGORIES)
+);

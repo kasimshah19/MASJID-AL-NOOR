@@ -1,90 +1,110 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ChevronRight, LogOut, Menu, X } from 'lucide-react';
 import useAuth from '../hooks/useAuth.js';
-import { PERMISSIONS } from '../config/permissions.js';
+import { getVisibleNavItems } from '../config/navigation.js';
 import { getDashboardPath } from '../utils/roleRedirect.js';
-import Can from '../components/auth/Can.jsx';
+import Button from '../components/ui/Button.jsx';
+import RoleBadge from '../components/ui/RoleBadge.jsx';
 
 const sidebarLinkClass = ({ isActive }) =>
-  `block rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+  `flex items-center gap-2.5 min-h-[44px] rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
     isActive
-      ? 'bg-emerald-50 text-emerald-800 font-semibold'
-      : 'text-slate-700 hover:bg-slate-100'
+      ? 'bg-primary-50 text-primary-800 font-semibold'
+      : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
   }`;
 
+const SEGMENT_LABELS = {
+  dashboard: 'Dashboard',
+  admin: 'Admin',
+  imam: 'Imam',
+  member: 'Member',
+  users: 'Users',
+  'prayer-times': 'Prayer Times',
+  announcements: 'Announcements',
+  settings: 'Masjid Settings',
+};
+
 /**
- * Permission-aware dashboard layout with collapsible mobile sidebar drawer.
+ * Config-driven DashboardLayout with collapsible mobile drawer, breadcrumbs, and RoleBadge.
  */
 const DashboardLayout = () => {
-  const { user, logout } = useAuth();
+  const { user, hasPermission, hasRole, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const toggleBtnRef = useRef(null);
+  const wasOpenRef = useRef(false);
+  const location = useLocation();
 
   const overviewPath = getDashboardPath(user?.role);
+  const navItems = getVisibleNavItems({ user, hasPermission, hasRole });
+
+  useEffect(() => {
+    if (!sidebarOpen) {
+      if (wasOpenRef.current) {
+        toggleBtnRef.current?.focus();
+      }
+      wasOpenRef.current = false;
+      return undefined;
+    }
+
+    wasOpenRef.current = true;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sidebarOpen]);
 
   const closeSidebar = () => setSidebarOpen(false);
 
+  const segments = location.pathname.split('/').filter(Boolean);
+  const breadcrumbs = segments.map((seg, idx) => ({
+    label: SEGMENT_LABELS[seg] || seg,
+    path: `/${segments.slice(0, idx + 1).join('/')}`,
+    isLast: idx === segments.length - 1,
+  }));
+
   const renderSidebarLinks = () => (
     <nav aria-label="Dashboard navigation" className="space-y-1">
-      <NavLink to={overviewPath} end className={sidebarLinkClass} onClick={closeSidebar}>
-        Overview
-      </NavLink>
-
-      <Can permission={PERMISSIONS.PRAYER_UPDATE}>
-        <NavLink
-          to="/dashboard/prayer-times"
-          className={sidebarLinkClass}
-          onClick={closeSidebar}
-        >
-          Prayer Times
-        </NavLink>
-      </Can>
-
-      <Can permission={PERMISSIONS.ANNOUNCEMENT_CREATE}>
-        <NavLink
-          to="/dashboard/announcements"
-          className={sidebarLinkClass}
-          onClick={closeSidebar}
-        >
-          Announcements
-        </NavLink>
-      </Can>
-
-      <Can permission={PERMISSIONS.USERS_VIEW}>
-        <NavLink
-          to="/dashboard/admin/users"
-          className={sidebarLinkClass}
-          onClick={closeSidebar}
-        >
-          Users
-        </NavLink>
-      </Can>
-
-      <Can permission={PERMISSIONS.SETTINGS_MANAGE}>
-        <NavLink
-          to="/dashboard/settings"
-          className={sidebarLinkClass}
-          onClick={closeSidebar}
-        >
-          Masjid Settings
-        </NavLink>
-      </Can>
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        return (
+          <NavLink
+            key={item.key}
+            to={item.to}
+            end={Boolean(item.end)}
+            className={sidebarLinkClass}
+            onClick={closeSidebar}
+          >
+            {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+            <span>{item.label}</span>
+          </NavLink>
+        );
+      })}
     </nav>
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-emerald-950 bg-emerald-900 text-white">
-        <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen flex flex-col bg-surface text-ink">
+      <header className="sticky top-0 z-40 border-b border-primary-950 bg-primary-900 text-white">
+        <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
+              ref={toggleBtnRef}
               type="button"
               aria-expanded={sidebarOpen}
               aria-controls="dashboard-mobile-sidebar"
               aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
               onClick={() => setSidebarOpen((prev) => !prev)}
-              className="md:hidden rounded-lg border border-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800 cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-primary-700 px-2.5 text-white hover:bg-primary-800 cursor-pointer"
             >
-              {sidebarOpen ? 'Close' : 'Menu'}
+              {sidebarOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
             </button>
             <Link to={overviewPath} className="font-bold text-base sm:text-lg">
               MASJID AL-NOOR Dashboard
@@ -92,24 +112,25 @@ const DashboardLayout = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="hidden sm:inline text-emerald-100 font-medium">
+            <span className="hidden sm:inline text-primary-100 font-medium">
               {user?.name}
             </span>
-            {user?.role && (
-              <span className="rounded-full bg-emerald-800 border border-emerald-700 px-2.5 py-0.5 text-xs font-bold text-emerald-100">
-                {user.role}
-              </span>
-            )}
-            <Link to="/" className="text-xs text-emerald-100 hover:text-white hover:underline">
+            <RoleBadge role={user?.role} />
+            <Link
+              to="/"
+              className="text-xs font-medium text-primary-100 hover:text-white hover:underline"
+            >
               Public Site
             </Link>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={logout}
-              className="rounded-lg bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+              className="text-white hover:bg-primary-800 hover:text-white border border-primary-700"
             >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               Logout
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -117,20 +138,37 @@ const DashboardLayout = () => {
       {sidebarOpen && (
         <div
           id="dashboard-mobile-sidebar"
-          className="md:hidden border-b border-slate-200 bg-white px-4 py-3"
+          className="md:hidden border-b border-border bg-surface-card px-4 py-3"
         >
           {renderSidebarLinks()}
         </div>
       )}
 
-      <div className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 flex gap-6">
+      <div className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 flex gap-6">
         <aside className="hidden md:block w-56 shrink-0">
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface-card p-3 shadow-sm">
             {renderSidebarLinks()}
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0">
+        <main className="flex-1 min-w-0 space-y-5">
+          {breadcrumbs.length > 0 && (
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+              {breadcrumbs.map((crumb, idx) => (
+                <Fragment key={crumb.path}>
+                  {idx > 0 && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {crumb.isLast ? (
+                    <span className="font-semibold text-ink">{crumb.label}</span>
+                  ) : (
+                    <Link to={crumb.path} className="hover:text-primary-700 hover:underline">
+                      {crumb.label}
+                    </Link>
+                  )}
+                </Fragment>
+              ))}
+            </nav>
+          )}
+
           <Outlet />
         </main>
       </div>

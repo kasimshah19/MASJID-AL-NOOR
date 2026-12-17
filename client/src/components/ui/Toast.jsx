@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 const TONE_CLASSES = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  error: 'border-rose-200 bg-rose-50 text-rose-900',
+  success: 'border-success-200 bg-success-50 text-success-800',
+  error: 'border-danger-200 bg-danger-50 text-danger-900',
 };
 
 /**
- * Dismissible status toast banner.
+ * Accessible dismissible notification toast using aria-live and icon indicators.
+ * Props: toast ({ tone: 'success'|'error', message: string } | null), onDismiss.
  */
 const Toast = ({ toast, onDismiss }) => {
   useEffect(() => {
@@ -19,21 +21,30 @@ const Toast = ({ toast, onDismiss }) => {
 
   if (!toast) return null;
 
-  const toneClass = TONE_CLASSES[toast.tone] || TONE_CLASSES.success;
+  const isError = toast.tone === 'error';
+  const toneClass = isError ? TONE_CLASSES.error : TONE_CLASSES.success;
 
   return (
     <div
-      role={toast.tone === 'error' ? 'alert' : 'status'}
+      role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
       className={`fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-sm font-medium ${toneClass}`}
     >
-      <span>{toast.message}</span>
+      <div className="flex items-center gap-2">
+        {isError ? (
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+        )}
+        <span>{toast.message}</span>
+      </div>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-md opacity-75 hover:opacity-100 cursor-pointer"
       >
-        ✕
+        <X className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>
   );

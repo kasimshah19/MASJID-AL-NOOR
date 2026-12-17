@@ -1,9 +1,14 @@
 import { useCallback } from 'react';
+import { Check } from 'lucide-react';
 import useAuth from '../../hooks/useAuth.js';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import { PERMISSIONS } from '../../config/permissions.js';
 import { getUserStats } from '../../api/users.api.js';
 import useFetch from '../../hooks/useFetch.js';
+import PageHeader from '../ui/PageHeader.jsx';
 import Card from '../ui/Card.jsx';
+import Button from '../ui/Button.jsx';
+import RoleBadge from '../ui/RoleBadge.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import ErrorMessage from '../ui/ErrorMessage.jsx';
 
@@ -46,11 +51,11 @@ const AdminStatsCards = () => {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
       {statItems.map((item) => (
-        <Card key={item.label} className="p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <Card key={item.label} padding="sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
             {item.label}
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">{item.value}</p>
+          <p className="mt-1 text-2xl font-extrabold text-ink">{item.value}</p>
         </Card>
       ))}
     </div>
@@ -58,54 +63,42 @@ const AdminStatsCards = () => {
 };
 
 /**
- * Role dashboard overview showing welcome header, admin user counts, and permissions list.
+ * Role dashboard overview showing PageHeader, RoleBadge, admin user counts, and permissions list.
  */
 const DashboardPlaceholder = ({ title }) => {
+  useDocumentTitle(title);
   const { user, permissions, hasPermission, logout } = useAuth();
   const canViewUsers = hasPermission(PERMISSIONS.USERS_VIEW);
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              {title}
-            </p>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Welcome, {user?.name || 'User'}
-            </h1>
-            <p className="text-sm text-slate-600">{user?.email}</p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-              {user?.role}
-            </span>
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-            >
+      <PageHeader
+        title={`Welcome, ${user?.name || 'User'}`}
+        description={`${title} • ${user?.email || ''}`}
+        actions={
+          <>
+            <RoleBadge role={user?.role} />
+            <Button variant="outline" size="sm" onClick={logout}>
               Logout
-            </button>
-          </div>
-        </div>
-      </Card>
+            </Button>
+          </>
+        }
+      />
 
       {canViewUsers && <AdminStatsCards />}
 
       <Card className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900">What you can do</h2>
+        <h2 className="text-base font-bold text-ink">What you can do</h2>
         {permissions.length === 0 ? (
-          <p className="text-sm text-slate-500">No permissions assigned.</p>
+          <p className="text-sm text-ink-muted">No permissions assigned.</p>
         ) : (
-          <ul className="space-y-2 text-sm text-slate-700">
+          <ul className="space-y-2 text-sm text-ink-muted">
             {permissions.map((perm) => (
               <li key={perm} className="flex items-start gap-2">
-                <span aria-hidden="true" className="text-emerald-700 font-bold">
-                  ✓
-                </span>
+                <Check
+                  className="h-4 w-4 shrink-0 text-primary-700 mt-0.5"
+                  aria-hidden="true"
+                />
                 <span>{PERMISSION_LABELS[perm] || perm}</span>
               </li>
             ))}

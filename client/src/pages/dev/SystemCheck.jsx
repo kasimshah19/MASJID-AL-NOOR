@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../api/axios.js';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
+import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Badge from '../../components/ui/Badge.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 
 const CHECK_TARGETS = [
@@ -22,7 +26,7 @@ const executeChecks = async (signal) => {
           ...target,
           pass: response.status >= 200 && response.status < 300,
           badgeText: 'PASS',
-          badgeTone: 'pass',
+          badgeVariant: 'success',
           status: response.status,
           durationMs,
           payload: response.data,
@@ -35,7 +39,7 @@ const executeChecks = async (signal) => {
           ...target,
           pass: isExpectedGuest,
           badgeText: isExpectedGuest ? 'GUEST (expected 401)' : 'FAIL',
-          badgeTone: isExpectedGuest ? 'guest' : 'fail',
+          badgeVariant: isExpectedGuest ? 'neutral' : 'danger',
           status: err?.status ?? 'ERR',
           durationMs,
           payload: err,
@@ -45,13 +49,8 @@ const executeChecks = async (signal) => {
   );
 };
 
-const BADGE_CLASSES = {
-  pass: 'bg-emerald-100 text-emerald-800',
-  guest: 'bg-slate-200 text-slate-800',
-  fail: 'bg-rose-100 text-rose-800',
-};
-
 const SystemCheck = () => {
+  useDocumentTitle('Dev System Check');
   const [results, setResults] = useState([]);
   const [running, setRunning] = useState(true);
 
@@ -83,36 +82,28 @@ const SystemCheck = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-slate-900">Dev System Check</h1>
-          <p className="text-sm text-slate-600">
-            Live endpoint diagnostics (development mode only).
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleRerun}
-          disabled={running}
-          className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
-        >
-          {running ? 'Running checks...' : 'Run all checks again'}
-        </button>
-      </div>
+      <PageHeader
+        title="Dev System Check"
+        description="Live endpoint diagnostics (development mode only)."
+        actions={
+          <Button onClick={handleRerun} loading={running} size="sm">
+            {running ? 'Running checks...' : 'Run all checks again'}
+          </Button>
+        }
+      />
 
       {healthResult?.pass && (
-        <Card className="bg-emerald-50 border-emerald-200 py-4">
+        <Card padding="sm" className="bg-primary-50 border-primary-200">
           <div className="flex flex-wrap gap-6 text-sm">
             <div>
-              <span className="text-slate-500">Uptime: </span>
-              <span className="font-semibold text-slate-900">
+              <span className="text-ink-muted">Uptime: </span>
+              <span className="font-semibold text-ink">
                 {healthResult.payload?.data?.uptime ?? '--'}s
               </span>
             </div>
             <div>
-              <span className="text-slate-500">Database State: </span>
-              <span className="font-semibold text-emerald-800">
+              <span className="text-ink-muted">Database State: </span>
+              <span className="font-semibold text-primary-800">
                 {healthResult.payload?.data?.db ?? 'unknown'}
               </span>
             </div>
@@ -130,33 +121,27 @@ const SystemCheck = () => {
             <Card key={item.key} className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">{item.label}</h2>
-                  <p className="text-xs font-mono text-slate-500">GET /api{item.path}</p>
+                  <h2 className="text-base font-bold text-ink">{item.label}</h2>
+                  <p className="text-xs font-mono text-ink-muted">GET /api{item.path}</p>
                 </div>
 
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                    BADGE_CLASSES[item.badgeTone] || BADGE_CLASSES.fail
-                  }`}
-                >
-                  {item.badgeText}
+                <Badge variant={item.badgeVariant}>{item.badgeText}</Badge>
+              </div>
+
+              <div className="flex items-center gap-4 text-xs text-ink-muted">
+                <span>
+                  HTTP: <strong className="text-ink">{item.status}</strong>
+                </span>
+                <span>
+                  Time: <strong className="text-ink">{item.durationMs} ms</strong>
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 text-xs text-slate-600">
-                <span>
-                  HTTP: <strong className="text-slate-900">{item.status}</strong>
-                </span>
-                <span>
-                  Time: <strong className="text-slate-900">{item.durationMs} ms</strong>
-                </span>
-              </div>
-
-              <details className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                <summary className="cursor-pointer font-semibold text-slate-700">
+              <details className="rounded-lg border border-border bg-surface-muted p-3 text-xs">
+                <summary className="cursor-pointer font-semibold text-ink">
                   Raw JSON response
                 </summary>
-                <pre className="mt-2 max-h-56 overflow-auto text-[11px] text-slate-800">
+                <pre className="mt-2 max-h-56 overflow-auto text-[11px] text-ink">
                   <code>{JSON.stringify(item.payload, null, 2)}</code>
                 </pre>
               </details>
