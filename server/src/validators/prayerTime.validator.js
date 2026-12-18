@@ -1,11 +1,7 @@
 import { z } from 'zod';
-import { PRAYER_NAMES } from '../config/constants.js';
+import { PRAYER_NAMES, PRAYERS } from '../config/constants.js';
+import { toMinutes } from '../lib/prayerRules.js';
 import { time24hSchema } from './common.validator.js';
-
-const toMinutes = (hhmm) => {
-  const [hours, minutes] = hhmm.split(':').map(Number);
-  return hours * 60 + minutes;
-};
 
 export const prayerNameParamSchema = z.object({
   name: z
@@ -15,20 +11,40 @@ export const prayerNameParamSchema = z.object({
     .pipe(z.enum(PRAYER_NAMES)),
 });
 
-/**
- * Single prayer update schema.
- * Note: Cross-prayer day ordering (e.g. Fajr < Zuhr) is intentionally NOT blocked
- * because masjids can have seasonal or special schedules.
- */
 export const updatePrayerTimeSchema = z
   .object({
     azaanTime: time24hSchema,
     jamaatTime: time24hSchema,
+    khutbahTime: time24hSchema.nullable().optional(),
   })
   .strict()
-  .refine((data) => toMinutes(data.jamaatTime) >= toMinutes(data.azaanTime), {
-    path: ['jamaatTime'],
-    message: 'Jamaat time must be at or after the azaan time',
+  .superRefine((data, ctx) => {
+    const azaanMin = toMinutes(data.azaanTime);
+    const jamaatMin = toMinutes(data.jamaatTime);
+    if (jamaatMin < azaanMin) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['jamaatTime'],
+        message: 'Jamaat time must be at or after the azaan time',
+      });
+    }
+    if (data.khutbahTime) {
+      const khutbahMin = toMinutes(data.khutbahTime);
+      if (khutbahMin < azaanMin) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['khutbahTime'],
+          message: 'Khutbah time must be at or after the azaan time',
+        });
+      }
+      if (jamaatMin < khutbahMin) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['jamaatTime'],
+          message: 'Jamaat time must be at or after the khutbah time',
+        });
+      }
+    }
   });
 
 const bulkPrayerItemSchema = z
@@ -36,6 +52,7 @@ const bulkPrayerItemSchema = z
     name: z.enum(PRAYER_NAMES),
     azaanTime: time24hSchema,
     jamaatTime: time24hSchema,
+    khutbahTime: time24hSchema.nullable().optional(),
   })
   .strict();
 
@@ -62,12 +79,40 @@ export const bulkUpdatePrayerTimesSchema = z
       }
       seen.add(item.name);
 
-      if (toMinutes(item.jamaatTime) < toMinutes(item.azaanTime)) {
+      if (item.khutbahTime && item.name !== PRAYERS.JUMMAH) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['prayers', index, 'khutbahTime'],
+          message: 'khutbahTime is only allowed for JUMMAH',
+        });
+      }
+
+      const aMin = toMinutes(item.azaanTime);
+      const jMin = toMinutes(item.jamaatTime);
+      if (jMin < aMin) {
         ctx.addIssue({
           code: 'custom',
           path: ['prayers', index, 'jamaatTime'],
           message: 'Jamaat time must be at or after the azaan time',
         });
+      }
+
+      if (item.khutbahTime) {
+        const kMin = toMinutes(item.khutbahTime);
+        if (kMin < aMin) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['prayers', index, 'khutbahTime'],
+            message: 'Khutbah time must be at or after the azaan time',
+          });
+        }
+        if (jMin < kMin) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['prayers', index, 'jamaatTime'],
+            message: 'Jamaat time must be at or after the khutbah time',
+          });
+        }
       }
     });
 

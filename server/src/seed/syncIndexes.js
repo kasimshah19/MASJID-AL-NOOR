@@ -5,6 +5,11 @@ import Role from '../models/Role.js';
 import AuditLog from '../models/AuditLog.js';
 import StoredFile from '../models/StoredFile.js';
 import PrayerTime from '../models/PrayerTime.js';
+import PrayerSettings from '../models/PrayerSettings.js';
+import PrayerOverride from '../models/PrayerOverride.js';
+import HijriMonthStart from '../models/HijriMonthStart.js';
+import SpecialTiming from '../models/SpecialTiming.js';
+import PrayerCalcCache from '../models/PrayerCalcCache.js';
 import Announcement from '../models/Announcement.js';
 import MasjidSettings from '../models/MasjidSettings.js';
 
@@ -20,6 +25,11 @@ const syncAllIndexes = async () => {
     AuditLog,
     StoredFile,
     PrayerTime,
+    PrayerSettings,
+    PrayerOverride,
+    HijriMonthStart,
+    SpecialTiming,
+    PrayerCalcCache,
     Announcement,
     MasjidSettings,
   ];

@@ -177,11 +177,23 @@ const ROUTE_MATRIX = [
     expected: { GUEST: 401, MEMBER: 403, IMAM: 403, AUDITOR: 404, IMAM_AUDITOR: 404, ADMIN: 404 },
   },
 
-  // Prayer Times
+  // Prayer Times & Smart Namaz v2
   {
     routeKey: 'GET /api/prayer-times',
     method: 'GET',
     path: '/prayer-times',
+    expected: { GUEST: 200, MEMBER: 200, IMAM: 200, AUDITOR: 200, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'GET /api/prayer-times/schedule',
+    method: 'GET',
+    path: '/prayer-times/schedule',
+    expected: { GUEST: 200, MEMBER: 200, IMAM: 200, AUDITOR: 200, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'GET /api/prayer-times/schedule/month',
+    method: 'GET',
+    path: '/prayer-times/schedule/month',
     expected: { GUEST: 200, MEMBER: 200, IMAM: 200, AUDITOR: 200, IMAM_AUDITOR: 200, ADMIN: 200 },
   },
   {
@@ -197,6 +209,140 @@ const ROUTE_MATRIX = [
     path: '/prayer-times/FAJR',
     body: { azaanTime: '06:00', jamaatTime: '05:00' },
     expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+
+  // Prayer Calculation Settings & Imam Verification
+  {
+    routeKey: 'GET /api/prayer-settings',
+    method: 'GET',
+    path: '/prayer-settings',
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 200, AUDITOR: 403, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'PATCH /api/prayer-settings',
+    method: 'PATCH',
+    path: '/prayer-settings',
+    body: {},
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'POST /api/prayer-settings/preview',
+    method: 'POST',
+    path: '/prayer-settings/preview',
+    body: { days: 99 },
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'POST /api/prayer-settings/verify',
+    method: 'POST',
+    path: '/prayer-settings/verify',
+    body: { unexpected: true },
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'PATCH /api/prayer-settings/mode',
+    method: 'PATCH',
+    path: '/prayer-settings/mode',
+    body: { mode: 'INVALID' },
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+
+  // Prayer Overrides
+  {
+    routeKey: 'GET /api/prayer-overrides',
+    method: 'GET',
+    path: '/prayer-overrides',
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 200, AUDITOR: 403, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'POST /api/prayer-overrides',
+    method: 'POST',
+    path: '/prayer-overrides',
+    body: { prayer: 'FAJR' },
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'PATCH /api/prayer-overrides/:id',
+    method: 'PATCH',
+    path: `/prayer-overrides/${MISSING_ID}`,
+    body: {},
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'DELETE /api/prayer-overrides/:id',
+    method: 'DELETE',
+    path: `/prayer-overrides/${MISSING_ID}`,
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 404, AUDITOR: 403, IMAM_AUDITOR: 404, ADMIN: 404 },
+  },
+
+  // Ramadan, Hijri Calendar, Special Timings & Display TV
+  {
+    routeKey: 'GET /api/ramadan',
+    method: 'GET',
+    path: '/ramadan',
+    expected: { GUEST: 200, MEMBER: 200, IMAM: 200, AUDITOR: 200, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'GET /api/calendar/hijri',
+    method: 'GET',
+    path: '/calendar/hijri',
+    expected: { GUEST: 200, MEMBER: 200, IMAM: 200, AUDITOR: 200, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'GET /api/calendar/hijri/today',
+    method: 'GET',
+    path: '/calendar/hijri/today',
+    expected: { GUEST: 200, MEMBER: 200, IMAM: 200, AUDITOR: 200, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'GET /api/calendar/confirmations',
+    method: 'GET',
+    path: '/calendar/confirmations',
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 200, AUDITOR: 403, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'PUT /api/calendar/confirmations/:hijriYear/:hijriMonth',
+    method: 'PUT',
+    path: '/calendar/confirmations/1448/99',
+    body: { startsOn: '2026-01-01', source: 'Test' },
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'DELETE /api/calendar/confirmations/:hijriYear/:hijriMonth',
+    method: 'DELETE',
+    path: '/calendar/confirmations/1448/99',
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'GET /api/special-timings',
+    method: 'GET',
+    path: '/special-timings',
+    expected: { GUEST: 200, MEMBER: 200, IMAM: 200, AUDITOR: 200, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'GET /api/special-timings/admin',
+    method: 'GET',
+    path: '/special-timings/admin',
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 200, AUDITOR: 403, IMAM_AUDITOR: 200, ADMIN: 200 },
+  },
+  {
+    routeKey: 'PUT /api/special-timings/:type/:hijriYear',
+    method: 'PUT',
+    path: '/special-timings/INVALID/1448',
+    body: { status: 'DRAFT', sessions: [] },
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'DELETE /api/special-timings/:type/:hijriYear',
+    method: 'DELETE',
+    path: '/special-timings/INVALID/1448',
+    expected: { GUEST: 401, MEMBER: 403, IMAM: 400, AUDITOR: 403, IMAM_AUDITOR: 400, ADMIN: 400 },
+  },
+  {
+    routeKey: 'GET /api/display/tv',
+    method: 'GET',
+    path: '/display/tv',
+    expected: { GUEST: 200, MEMBER: 200, IMAM: 200, AUDITOR: 200, IMAM_AUDITOR: 200, ADMIN: 200 },
   },
 
   // Announcements + Soft Delete Trash

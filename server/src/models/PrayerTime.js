@@ -19,6 +19,17 @@ const prayerTimeSchema = new mongoose.Schema(
       required: [true, 'Jamaat time is required'],
       match: [TIME_24H_REGEX, 'Jamaat time must be in 24-hour HH:mm format'],
     },
+    khutbahTime: {
+      type: String,
+      default: null,
+      validate: {
+        validator(val) {
+          if (val === null || val === undefined || val === '') return true;
+          return TIME_24H_REGEX.test(val);
+        },
+        message: 'Khutbah time must be in 24-hour HH:mm format',
+      },
+    },
     order: {
       type: Number,
       required: [true, 'Display order is required'],

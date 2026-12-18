@@ -39,6 +39,83 @@ export const DAILY_PRAYER_ORDER = Object.freeze([
   PRAYERS.ISHA,
 ]);
 
+export const OVERRIDE_PRAYER_NAMES = DAILY_PRAYER_ORDER;
+
+export const PRAYER_MODES = Object.freeze({
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+});
+
+export const PRAYER_MODE_VALUES = Object.freeze(Object.values(PRAYER_MODES));
+
+export const JAMAAT_RULE_TYPES = Object.freeze({
+  FIXED: 'FIXED',
+  OFFSET: 'OFFSET',
+});
+
+export const JAMAAT_RULE_TYPE_VALUES = Object.freeze(
+  Object.values(JAMAAT_RULE_TYPES)
+);
+
+export const JAMAAT_ROUND_OPTIONS = Object.freeze([1, 5, 10]);
+
+/**
+ * Supported Aladhan / adhan calculation method IDs (whitelist).
+ */
+export const CALC_METHOD_META = Object.freeze({
+  0: Object.freeze({ id: 0, name: 'Shia Ithna-Ashari, Leva Institute, Qum' }),
+  1: Object.freeze({ id: 1, name: 'University of Islamic Sciences, Karachi' }),
+  2: Object.freeze({ id: 2, name: 'Islamic Society of North America (ISNA)' }),
+  3: Object.freeze({ id: 3, name: 'Muslim World League' }),
+  4: Object.freeze({ id: 4, name: 'Umm Al-Qura University, Makkah' }),
+  5: Object.freeze({ id: 5, name: 'Egyptian General Authority of Survey' }),
+});
+
+export const CALC_METHOD_IDS = Object.freeze([0, 1, 2, 3, 4, 5]);
+
+export const ASR_SCHOOLS = Object.freeze({
+  SHAFI: 0,
+  HANAFI: 1,
+});
+
+export const ASR_SCHOOL_IDS = Object.freeze([0, 1]);
+
+export const ASR_SCHOOL_LABELS = Object.freeze({
+  0: "Standard (Shafi'i, Maliki, Hanbali)",
+  1: 'Hanafi',
+});
+
+export const SPECIAL_TIMING_TYPES = Object.freeze({
+  EID_FITR: 'EID_FITR',
+  EID_ADHA: 'EID_ADHA',
+});
+
+export const SPECIAL_TIMING_TYPE_VALUES = Object.freeze(
+  Object.values(SPECIAL_TIMING_TYPES)
+);
+
+export const SPECIAL_TIMING_STATUSES = Object.freeze({
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+});
+
+export const SPECIAL_TIMING_STATUS_VALUES = Object.freeze(
+  Object.values(SPECIAL_TIMING_STATUSES)
+);
+
+export const DEFAULT_PRAYER_COORDS = Object.freeze({
+  LATITUDE: 21.32,
+  LONGITUDE: 74.57,
+  TIMEZONE: 'Asia/Kolkata',
+});
+
+export const SCHEDULE_WINDOW_MONTHS = Object.freeze({
+  PAST: 24,
+  FUTURE: 14,
+});
+
+export const MAX_OVERRIDE_RANGE_DAYS = 60;
+
 export const ANNOUNCEMENT_CATEGORIES_MAP = Object.freeze({
   NOTICE: 'NOTICE',
   UPDATE: 'UPDATE',
@@ -105,6 +182,16 @@ export const AUDIT_ACTIONS = Object.freeze({
   USERS_STATUS_CHANGED: 'users.status_changed',
   USERS_PASSWORD_RESET: 'users.password_reset',
   PRAYERS_UPDATED: 'prayers.updated',
+  PRAYERS_SETTINGS_UPDATED: 'prayers.settings_updated',
+  PRAYERS_SETTINGS_VERIFIED: 'prayers.settings_verified',
+  PRAYERS_OVERRIDE_CREATED: 'prayers.override_created',
+  PRAYERS_OVERRIDE_UPDATED: 'prayers.override_updated',
+  PRAYERS_OVERRIDE_DELETED: 'prayers.override_deleted',
+  PRAYERS_MODE_CHANGED: 'prayers.mode_changed',
+  CALENDAR_MONTH_CONFIRMED: 'calendar.month_confirmed',
+  CALENDAR_MONTH_UNCONFIRMED: 'calendar.month_unconfirmed',
+  SPECIAL_TIMINGS_UPDATED: 'special_timings.updated',
+  SPECIAL_TIMINGS_DELETED: 'special_timings.deleted',
   ANNOUNCEMENTS_CREATED: 'announcements.created',
   ANNOUNCEMENTS_UPDATED: 'announcements.updated',
   ANNOUNCEMENTS_DELETED: 'announcements.deleted',

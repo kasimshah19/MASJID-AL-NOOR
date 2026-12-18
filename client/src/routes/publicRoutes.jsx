@@ -16,6 +16,22 @@ export const createPublicRoutes = (extraChildren = []) => [
         element: lazyRoute(() => import('../pages/public/PrayerTimes.jsx')),
       },
       {
+        path: '/ramadan',
+        element: lazyRoute(() => import('../pages/public/Ramadan.jsx')),
+      },
+      {
+        path: '/hijri-calendar',
+        element: lazyRoute(() => import('../pages/public/HijriCalendar.jsx')),
+      },
+      {
+        path: '/qibla',
+        element: lazyRoute(() => import('../pages/public/Qibla.jsx')),
+      },
+      {
+        path: '/zakat',
+        element: lazyRoute(() => import('../pages/public/Zakat.jsx')),
+      },
+      {
         path: '/announcements',
         element: lazyRoute(() => import('../pages/public/Announcements.jsx')),
       },

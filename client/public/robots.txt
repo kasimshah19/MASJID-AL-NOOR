@@ -4,5 +4,6 @@ Disallow: /dashboard
 Disallow: /login
 Disallow: /register
 Disallow: /dev
+Disallow: /tv
 
 Sitemap: https://masjid-al-noor-dun.vercel.app/sitemap.xml

@@ -1,6 +1,9 @@
 import env from './config/env.js';
 import connectDB, { closeDB } from './config/db.js';
 import { ensureRbacReady, stopRoleCacheRefreshTimer } from './services/rbac.service.js';
+import { assertIslamicCalendarSupported } from './lib/hijri.js';
+import { verifyPrayerSettingsAtStartup } from './services/prayerSettings.service.js';
+import { warmPrayerCalcCache } from './services/prayerCalc/prayerCalc.service.js';
 import app from './app.js';
 
 const SHUTDOWN_FORCE_MS = 10_000;
@@ -55,13 +58,16 @@ process.on('uncaughtException', (error) => {
  * Connect to MongoDB Atlas first, then start accepting HTTP requests.
  */
 const startServer = async () => {
+  assertIslamicCalendarSupported();
   await connectDB();
   await ensureRbacReady();
+  const prayerSettings = await verifyPrayerSettingsAtStartup();
 
   server = app.listen(env.port, () => {
     if (!env.isTest) {
       console.info(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
     }
+    warmPrayerCalcCache(prayerSettings);
   });
 };
 

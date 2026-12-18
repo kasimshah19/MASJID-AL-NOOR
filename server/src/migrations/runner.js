@@ -2,8 +2,9 @@ import env from '../config/env.js';
 import connectDB, { closeDB } from '../config/db.js';
 import Migration from './Migration.js';
 import * as migration001 from './001-rbac-v2.js';
+import * as migration002 from './002-prayer-v2.js';
 
-export const MIGRATIONS = [migration001];
+export const MIGRATIONS = [migration001, migration002];
 
 export const getMigrationStatus = async () => {
   const applied = await Migration.find({}).sort({ appliedAt: 1 }).lean();
@@ -81,10 +82,16 @@ const runCli = async () => {
       for (const item of results) {
         if (item.skipped) {
           console.info(`- ${item.migration}: skipped (${item.reason})`);
-        } else {
+        } else if (item.users) {
           console.info(
             `- ${item.migration}: roles(${item.roles.created} created, ${item.roles.updated} updated, ${item.roles.unchanged} unchanged), users(${item.users.scanned} scanned, ${item.users.updated} updated, ${item.users.skipped} skipped)`
           );
+        } else if (item.prayerSettings) {
+          console.info(
+            `- ${item.migration}: roles(${item.roles.created} created, ${item.roles.updated} updated, ${item.roles.unchanged} unchanged), prayerSettings(${item.prayerSettings.created} created, ${item.prayerSettings.skipped} skipped)`
+          );
+        } else {
+          console.info(`- ${item.migration}: applied`);
         }
       }
       console.info('======================================================\n');

@@ -121,6 +121,7 @@ masjid-al-noor/
 - **Phase 8:** Notifications & Community Messaging
 - **Phase 9:** Testing, Hardening & Production Deployment
 - **Phase 10:** Foundation Upgrade (RBAC v2, Immutable Audit Log, Soft Delete, Storage Abstraction, Migration)
+- **Phase 11:** Smart Namaz v2, Calculation Modes (Aladhan + Local Adhan Fallback), Hijri Calendar & Moon Sighting, Ramadan Timings, Eid & Special Timings, Masjid TV Kiosk (`/tv`), Qibla Finder (`/qibla`), and Zakat Estimator (`/zakat`)
 
 ## Phase 1 Testing Checklist
 
@@ -385,3 +386,52 @@ cd client && npm run check:permissions
 - Apply (prod, after `mongodump`): `CONFIRM_MIGRATE=yes npm run migrate:up`
 - Status: `cd server && npm run migrate:status`
 - Full details & rollback guide: [docs/MIGRATIONS.md](docs/MIGRATIONS.md)
+
+---
+
+## Phase 11 Smart Namaz v2 & Islamic Tools
+
+### Feature Map & Schedule Resolution
+- **Public Pages:** Enhanced `/prayer-times` (date navigator, Sunrise/Ishraq/Zawal/Sunset & forbidden buffers, Notices banner, Monthly printable A4 timetable), `/ramadan`, `/hijri-calendar` (`Expected` vs `Confirmed`, Maghrib day rollover on live views), `/qibla` (client-side), `/zakat` (client-side), and `/tv` (standalone kiosk layout).
+- **Dashboard (`Dashboard → Prayer Times` tabs):** `Timings` (`MANUAL` edit + `AUTO` Jumu'ah-only mode), `Settings & Mode` (coordinates, Karachi/Hanafi config, 7-day preview, Imam verification gate), `Date Overrides`, `Moon Confirmations`, and `Eid Timings`.
+- **Resolution Priority:** Per prayer per date: **Date Override > (`AUTO`: Calculated + Azaan Offset & Jamaat Rule) > Manual Default (`PrayerTime`)**. Friday replaces `ZUHR` with `JUMMAH` sessions (up to 3).
+- **Aladhan Usage & Local Fallback:** Monthly calculations fetch Aladhan (`ALADHAN_BASE_URL`, 1 retry, single-flight coalesced, persisted in `PrayerCalcCache` by parameter hash) and fall back transparently to the local `adhan` library with directional second rounding.
+
+### Mode Behavior & Imam Verification Workflow
+1. After migration `002-prayer-v2`, `PrayerSettings.mode` starts in **`MANUAL`** (preserving all existing schedules).
+2. An Admin/Imam (`prayers.configure`) sets exact coordinates, method, Asr school, offsets (`0..+30m` only), Jamaat rules, and Ramadan/forbidden windows, reviews the 7-day draft preview against printed timetables, and completes [docs/IMAM-VERIFICATION.md](docs/IMAM-VERIFICATION.md).
+3. An Imam/Admin (`prayers.verify`) clicks **Mark as Verified by Imam**, stamping a SHA-256 fingerprint of calculation-sensitive fields. Editing any of those fields automatically invalidates verification.
+4. Switching to **`AUTO`** requires coordinates, a valid verification fingerprint, and a healthy monthly calculation (`409` otherwise). Public pages never claim `"Verified by Imam"` unless `mode === AUTO` and verification is valid.
+
+### Phase 11 API Endpoints
+
+| Method | Path | Access | Notes |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/prayer-times` | Public | Phase 5 payload + `mode`, `calculationInfo`, `sunrise`, `sunset`, `hijri`, `notices`, `jummahSessions`, `ramadan`, `specialToday`. `ETag` + `304`. |
+| `GET` | `/api/prayer-times/schedule` | Public | Single resolved date (`?date=YYYY-MM-DD`, bounded `[today - 24m, today + 14m]`). |
+| `GET` | `/api/prayer-times/schedule/month` | Public | All days in `?year=&month=` resolved for the printable timetable. |
+| `GET` | `/api/ramadan` | Public | `?hijriYear=` Ramadan Sehri/Iftar/Taraweeh schedule (`CONFIRMED` vs `EXPECTED`). |
+| `GET` | `/api/calendar/hijri` | Public | Monthly Gregorian-to-Hijri grid with `Expected`/`Confirmed` flags & events. |
+| `GET` | `/api/calendar/hijri/today` | Public | Live Hijri date with after-Maghrib rollover. |
+| `GET` | `/api/special-timings` | Public | `PUBLISHED` Eid ul-Fitr & Eid ul-Adha timings with resolved date status. |
+| `GET` | `/api/display/tv` | Public | Compact `<20 KB` TV signage payload (`serverTime`, schedule, countdown, notices, 5 excerpts, `ETag`/`304`). |
+| `GET`/`PATCH` | `/api/prayer-settings` | `prayers.configure` | Read/update location, method, school, offsets, Jamaat rules, Ramadan, forbidden windows. |
+| `POST` | `/api/prayer-settings/preview` | `prayers.configure` | Non-persisted 7–14 day draft resolution preview. |
+| `POST` | `/api/prayer-settings/verify` | `prayers.verify` | Stamps Imam verification for the current settings fingerprint. |
+| `PATCH` | `/api/prayer-settings/mode` | `prayers.configure` | Switch between `MANUAL` and `AUTO` (gated). |
+| `GET`/`POST`/`PATCH`/`DELETE` | `/api/prayer-overrides[/:id]` | `prayers.update` | Paginated date-range overrides (`409` on overlap; Rules 1 & 3 enforced). |
+| `GET`/`PUT`/`DELETE` | `/api/calendar/confirmations/:y/:m` | `calendar.confirm_dates` | Moon-sighting month starts (`+/-3` days drift, 29/30-day length consistency). |
+| `GET`/`PUT`/`DELETE` | `/api/special-timings[...]` | `special_timings.manage` | Eid Draft/Published sessions bounded between sunrise buffer & Dhuhr. |
+
+### Adding or Enabling a Hijri Event
+- Edit [server/src/config/hijriEvents.js](server/src/config/hijriEvents.js) and add `{ month, day, key, label, kind, enabled, needsImamReview }` (neutral descriptive labels only — never religious text). Disputed observances stay `enabled: false` unless explicitly approved by the Imam.
+
+### New Phase 11 Permissions (`ADMIN` & `IMAM`)
+- `prayers.configure` — configure coordinates, method, school, precaution offsets, Jamaat rules, Ramadan rules, and forbidden windows
+- `prayers.verify` — mark current calculation settings as verified by Imam (`AUTO` gate)
+- `calendar.confirm_dates` — confirm/clear local moon-sighting month starts
+- `special_timings.manage` — manage Eid / special congregation timings
+
+### Phase 11 Testing Checklist
+- **Server (`cd server`):** `npm run test:unit`, `npm run test:all` (includes `test:prayer`, `test:prayerv2`, `test:calendar`, `test:tv`, `test:rbac2`, `test:audit`, plus prior suites), `npm run test:security`, `npm run test:matrix`
+- **Client (`cd client`):** `npm run check:permissions`, `npm run test`, `npm run lint`, `npm run build`, `npm run test:responsive`

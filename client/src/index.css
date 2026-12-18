@@ -172,6 +172,11 @@ dialog::backdrop {
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
   header,
   footer,
   .no-print {
@@ -181,5 +186,22 @@ dialog::backdrop {
   body {
     background: #ffffff;
     color: #000000;
+    font-size: 11px;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-timetable-table {
+    font-size: 10px;
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  .print-timetable-table th,
+  .print-timetable-table td {
+    padding: 3px 5px !important;
+    border: 1px solid #cbd5e1 !important;
   }
 }

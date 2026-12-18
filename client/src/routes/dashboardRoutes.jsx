@@ -125,6 +125,49 @@ export const dashboardRoutes = [
                   import('../pages/dashboard/DashboardPrayerTimes.jsx')
                 ),
               },
+              {
+                path: 'prayer-times/overrides',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/prayer/DashboardPrayerOverrides.jsx')
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute allowedPermissions={[PERMISSIONS.PRAYERS_CONFIGURE]} />,
+            children: [
+              {
+                path: 'prayer-times/settings',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/prayer/DashboardPrayerSettings.jsx')
+                ),
+              },
+            ],
+          },
+          {
+            element: (
+              <RoleRoute allowedPermissions={[PERMISSIONS.CALENDAR_CONFIRM_DATES]} />
+            ),
+            children: [
+              {
+                path: 'prayer-times/calendar',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/prayer/DashboardPrayerCalendar.jsx')
+                ),
+              },
+            ],
+          },
+          {
+            element: (
+              <RoleRoute allowedPermissions={[PERMISSIONS.SPECIAL_TIMINGS_MANAGE]} />
+            ),
+            children: [
+              {
+                path: 'prayer-times/eid',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/prayer/DashboardSpecialTimings.jsx')
+                ),
+              },
             ],
           },
           {

@@ -10,6 +10,7 @@ import useCountdown from '../../hooks/useCountdown.js';
 import useSeo from '../../hooks/useSeo.js';
 import { getPrayerLabel } from '../../utils/prayerLabels.js';
 import { formatDate } from '../../utils/formatDate.js';
+import { formatHijriDate } from '../../utils/hijriLabels.js';
 import { formatCountdown, formatTime12h } from '../../utils/formatTime.js';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -280,7 +281,21 @@ const Home = () => {
                   Today&apos;s Timings
                 </h2>
                 {isFriday && <Badge variant="primary">Friday: Jumu&apos;ah</Badge>}
+                {prayerData?.hijri && (
+                  <Badge variant={prayerData.hijri.confirmed ? 'success' : 'warning'}>
+                    {formatHijriDate(prayerData.hijri)}
+                    {!prayerData.hijri.confirmed ? ' (Expected)' : ''}
+                  </Badge>
+                )}
               </div>
+              {prayerData?.mode === 'AUTO' && prayerData?.calculationInfo?.verified ? (
+                <p className="text-xs text-ink-muted">
+                  Calculated using {prayerData.calculationInfo.methodName} method,{' '}
+                  {prayerData.calculationInfo.schoolName} Asr • Verified by Imam
+                </p>
+              ) : (
+                <p className="text-xs text-ink-muted">Times set by the masjid</p>
+              )}
             </div>
 
             <Link
@@ -359,6 +374,70 @@ const Home = () => {
               })}
             </div>
           )}
+
+          {/* Phase 11 Notices, Ramadan & Eid compact banners + Islamic Tools quick links */}
+          {prayerData?.notices?.length > 0 && (
+            <div
+              role="status"
+              className="rounded-2xl border border-warning-200 bg-warning-50 px-4 py-2.5 text-sm text-warning-900"
+            >
+              <strong>Jamaat changed:</strong>{' '}
+              {prayerData.notices.map((n) => getPrayerLabel(n.prayer).label).join(', ')}
+            </div>
+          )}
+
+          {(prayerData?.ramadan?.withinWindow || prayerData?.specialToday) && (
+            <div className="grid gap-3 md:grid-cols-2">
+              {prayerData?.ramadan?.withinWindow && (
+                <Card padding="sm" className="border-primary-200 bg-primary-50/70 flex items-center justify-between gap-3">
+                  <div>
+                    <Badge variant="primary">
+                      {prayerData.ramadan.active
+                        ? `Ramadan Day ${prayerData.ramadan.currentDay}`
+                        : `Ramadan in ${prayerData.ramadan.daysToStart} day(s)`}
+                    </Badge>
+                    <p className="text-xs text-ink mt-1 tabular-nums">
+                      Sehri {formatTime12h(prayerData.ramadan.sehriEnd)} • Iftar{' '}
+                      {formatTime12h(prayerData.ramadan.iftar)}
+                    </p>
+                  </div>
+                  <Button to="/ramadan" size="sm" variant="outline">
+                    Ramadan
+                  </Button>
+                </Card>
+              )}
+              {prayerData?.specialToday && (
+                <Card padding="sm" className="border-accent-300 bg-accent-50/80">
+                  <Badge variant="accent">
+                    {prayerData.specialToday.type === 'EID_FITR' ? 'Eid ul-Fitr' : 'Eid ul-Adha'}
+                  </Badge>
+                  <p className="text-xs text-ink mt-1 font-semibold tabular-nums">
+                    {(prayerData.specialToday.sessions || [])
+                      .map((s) => `${s.label}: ${formatTime12h(s.time)}`)
+                      .join(' • ')}
+                  </p>
+                </Card>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+            <span className="font-semibold uppercase tracking-wider text-ink-muted mr-1">
+              Islamic Tools:
+            </span>
+            <Link to="/ramadan" className="rounded-lg border border-border bg-surface-card px-2.5 py-1 hover:bg-surface-muted font-medium">
+              Ramadan Timetable
+            </Link>
+            <Link to="/hijri-calendar" className="rounded-lg border border-border bg-surface-card px-2.5 py-1 hover:bg-surface-muted font-medium">
+              Hijri Calendar
+            </Link>
+            <Link to="/qibla" className="rounded-lg border border-border bg-surface-card px-2.5 py-1 hover:bg-surface-muted font-medium">
+              Qibla Finder
+            </Link>
+            <Link to="/zakat" className="rounded-lg border border-border bg-surface-card px-2.5 py-1 hover:bg-surface-muted font-medium">
+              Zakat Calculator
+            </Link>
+          </div>
         </div>
       </section>
 

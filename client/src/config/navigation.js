@@ -30,7 +30,12 @@ export const DASHBOARD_NAVIGATION = Object.freeze([
     label: 'Prayer Times',
     path: '/dashboard/prayer-times',
     icon: Clock,
-    requiredPermission: PERMISSIONS.PRAYERS_UPDATE,
+    requiredAnyPermissions: [
+      PERMISSIONS.PRAYERS_UPDATE,
+      PERMISSIONS.PRAYERS_CONFIGURE,
+      PERMISSIONS.CALENDAR_CONFIRM_DATES,
+      PERMISSIONS.SPECIAL_TIMINGS_MANAGE,
+    ],
   },
   {
     key: 'announcements',
@@ -85,9 +90,12 @@ export const getVisibleNavItems = ({ user, hasPermission, hasRole }) => {
   return DASHBOARD_NAVIGATION.filter((item) => {
     const permOk =
       !item.requiredPermission || hasPermission(item.requiredPermission);
+    const anyPermOk =
+      !item.requiredAnyPermissions ||
+      item.requiredAnyPermissions.some((perm) => hasPermission(perm));
     const roleOk =
       !item.requiredRoles || hasRole(...item.requiredRoles);
-    return permOk && roleOk;
+    return permOk && anyPermOk && roleOk;
   }).map((item) => ({
     ...item,
     to: item.resolvePath ? item.resolvePath(user) : item.path,

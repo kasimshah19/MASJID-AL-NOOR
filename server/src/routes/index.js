@@ -9,6 +9,12 @@ import rolesRoutes from './roles.routes.js';
 import auditLogsRoutes from './auditLogs.routes.js';
 import settingsRoutes from './settings.routes.js';
 import prayerTimesRoutes from './prayerTimes.routes.js';
+import prayerSettingsRoutes from './prayerSettings.routes.js';
+import prayerOverridesRoutes from './prayerOverrides.routes.js';
+import ramadanRoutes from './ramadan.routes.js';
+import calendarRoutes from './calendar.routes.js';
+import specialTimingsRoutes from './specialTimings.routes.js';
+import displayRoutes from './display.routes.js';
 import announcementsRoutes from './announcements.routes.js';
 import devRoutes from './dev.routes.js';
 
@@ -60,6 +66,12 @@ const SUB_ROUTERS = [
   { prefix: '/audit-logs', router: auditLogsRoutes },
   { prefix: '/settings', router: settingsRoutes },
   { prefix: '/prayer-times', router: prayerTimesRoutes },
+  { prefix: '/prayer-settings', router: prayerSettingsRoutes },
+  { prefix: '/prayer-overrides', router: prayerOverridesRoutes },
+  { prefix: '/ramadan', router: ramadanRoutes },
+  { prefix: '/calendar', router: calendarRoutes },
+  { prefix: '/special-timings', router: specialTimingsRoutes },
+  { prefix: '/display', router: displayRoutes },
   { prefix: '/announcements', router: announcementsRoutes },
 ];
 

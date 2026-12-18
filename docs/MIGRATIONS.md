@@ -28,12 +28,17 @@ This repository includes a lightweight forward migration runner (`server/src/mig
   - Never modifies password hashes or any unrelated fields.
 - Idempotent: re-running reports `0 updated`.
 
+### `002-prayer-v2`
+- Resyncs system roles in `roles` with the 4 Phase 11 permissions (`prayers.configure`, `prayers.verify`, `calendar.confirm_dates`, `special_timings.manage` assigned to `ADMIN` and `IMAM`).
+- Creates the singleton `PrayerSettings` document (`MANUAL` mode by default, Dondaicha placeholder coordinates `21.32 N, 74.57 E`, `Asia/Kolkata`, `Karachi`, `Hanafi`) if absent.
+- Idempotent: re-running preserves existing admin/imam prayer configuration.
+
 ---
 
 ## Safe Production Deploy Order
 
 1. **Back up Atlas:** run `mongodump` (see [scripts/backup.md](../scripts/backup.md)).
-2. **Deploy new backend code** to Render *(in production, startup checks verify all 9 roles exist — if missing, Render waits cleanly until `migrate:up` runs).*
+2. **Deploy new backend code** to Render *(in production, startup checks verify all 9 roles and singleton `PrayerSettings` exist — if missing, Render exits fast cleanly until `migrate:up` runs).*
 3. **Sync indexes & run migration** (from Render Shell or secure one-off terminal with production `MONGODB_URI`):
    ```bash
    cd server
@@ -41,7 +46,7 @@ This repository includes a lightweight forward migration runner (`server/src/mig
    CONFIRM_MIGRATE=yes npm run migrate:up
    npm run migrate:status
    ```
-4. **Verify:** check `GET /api/health/ready`, `GET /api/roles` (as Admin), and test user login.
+4. **Verify:** check `GET /api/health/ready`, `GET /api/roles` (as Admin), `GET /api/prayer-times/schedule`, and test user login.
 
 ---
 

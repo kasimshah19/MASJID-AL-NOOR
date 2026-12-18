@@ -25,6 +25,11 @@ export const PERMISSIONS = Object.freeze({
 
   PRAYERS_READ: 'prayers.read',
   PRAYERS_UPDATE: 'prayers.update',
+  PRAYERS_CONFIGURE: 'prayers.configure',
+  PRAYERS_VERIFY: 'prayers.verify',
+
+  CALENDAR_CONFIRM_DATES: 'calendar.confirm_dates',
+  SPECIAL_TIMINGS_MANAGE: 'special_timings.manage',
 
   ANNOUNCEMENTS_CREATE: 'announcements.create',
   ANNOUNCEMENTS_UPDATE_OWN: 'announcements.update_own',

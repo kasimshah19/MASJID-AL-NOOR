@@ -195,6 +195,16 @@ const run = async () => {
         body: '{"__proto__":{"isAdmin":true},"email":"a@b.com","password":"x"}',
       });
       assert(protoRes.status === 400, `Expected 400 on __proto__ body, got ${protoRes.status}`);
+
+      // Phase 11 query pollution & date-window abuse checks
+      const arrSched = await fetch(`${BASE_URL}/prayer-times/schedule?date[]=2026-12-18`);
+      const opMonth = await fetch(`${BASE_URL}/prayer-times/schedule/month?year[$gt]=2000`);
+      const winAbuse = await fetch(`${BASE_URL}/prayer-times/schedule?date=2095-01-01`);
+      const badRamadan = await fetch(`${BASE_URL}/ramadan?hijriYear=1300`);
+      assert(arrSched.status === 400, `Expected 400 on date[], got ${arrSched.status}`);
+      assert(opMonth.status === 400, `Expected 400 on year[$gt], got ${opMonth.status}`);
+      assert(winAbuse.status === 400, `Expected 400 on out-of-window date, got ${winAbuse.status}`);
+      assert(badRamadan.status === 400, `Expected 400 on hijriYear=1300, got ${badRamadan.status}`);
     });
 
     await runCheck('HTTP parameter pollution & Content-Type (415) & Payload size limit (413)', async () => {

@@ -165,18 +165,30 @@ const main = async () => {
       assert(m1.status === 403 && m2.status === 403, 'Expected 403 for MEMBER');
     });
 
+    // Derive season-safe FAJR times from today's sunrise (-25m azaan, -12m jamaat) so Rule 1/3 hold year-round
+    const schedRes = await requestJson('/prayer-times/schedule');
+    const sunrise = schedRes.data?.data?.sunrise || '06:30';
+    const [srH, srM] = sunrise.split(':').map(Number);
+    const toHHmm = (mins) =>
+      `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+    const safeFajrAzaan = toHHmm(srH * 60 + srM - 25);
+    const safeFajrJamaat = toHHmm(srH * 60 + srM - 12);
+
     await runCheck('IMAM updates FAJR via PATCH and public GET reflects change without email exposure', async () => {
       const patchRes = await requestJson('/prayer-times/fajr', {
         method: 'PATCH',
         cookie: imamCookie,
-        body: { azaanTime: '05:05', jamaatTime: '05:35' },
+        body: { azaanTime: safeFajrAzaan, jamaatTime: safeFajrJamaat },
       });
       assert(patchRes.status === 200, `Expected 200, got ${patchRes.status}`);
       assert(patchRes.data.data?.prayer?.updatedBy?.name === 'Prayer Imam', 'Expected updatedBy name');
 
       const getRes = await requestJson('/prayer-times');
       const fajr = getRes.data.data.prayers.find((p) => p.name === 'FAJR');
-      assert(fajr.azaanTime === '05:05' && fajr.jamaatTime === '05:35', 'Expected updated FAJR times');
+      assert(
+        fajr.azaanTime === safeFajrAzaan && fajr.jamaatTime === safeFajrJamaat,
+        'Expected updated FAJR times'
+      );
       const rawString = JSON.stringify(getRes.data);
       assert(!rawString.includes('@') && !rawString.includes('password'), 'Must never expose emails or passwords');
     });

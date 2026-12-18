@@ -3,25 +3,56 @@ import env from '../config/env.js';
 import connectDB from '../config/db.js';
 import {
   ANNOUNCEMENT_CATEGORIES_MAP,
+  ASR_SCHOOLS,
+  DEFAULT_PRAYER_COORDS,
   PRAYERS,
   ROLES,
 } from '../config/constants.js';
 import User from '../models/User.js';
 import PrayerTime from '../models/PrayerTime.js';
+import PrayerSettings from '../models/PrayerSettings.js';
 import Announcement from '../models/Announcement.js';
 import MasjidSettings from '../models/MasjidSettings.js';
 import { syncRbac } from '../services/rbac.service.js';
+import { computeAdhanMonth } from '../services/prayerCalc/adhan.provider.js';
+import { addMinutesHHmm } from '../lib/prayerRules.js';
 
-// Sample placeholder prayer times — Imam/Admin will update these in later phases
-const DEFAULT_PRAYER_TIMES = [
-  { name: PRAYERS.FAJR, azaanTime: '05:15', jamaatTime: '05:45', order: 1 },
-  { name: PRAYERS.ZUHR, azaanTime: '13:00', jamaatTime: '13:30', order: 2 },
-  { name: PRAYERS.ASR, azaanTime: '16:45', jamaatTime: '17:15', order: 3 },
-  // Sunset-based placeholder time
-  { name: PRAYERS.MAGHRIB, azaanTime: '18:30', jamaatTime: '18:35', order: 4 },
-  { name: PRAYERS.ISHA, azaanTime: '20:00', jamaatTime: '20:30', order: 5 },
-  { name: PRAYERS.JUMMAH, azaanTime: '13:00', jamaatTime: '13:30', order: 6 },
-];
+// Sample placeholder prayer times derived cleanly for the current date (Imam/Admin configures final masjid rules)
+const buildDefaultPrayerTimes = () => {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth() + 1;
+  const dateISO = now.toISOString().slice(0, 10);
+  const { days } = computeAdhanMonth({
+    latitude: DEFAULT_PRAYER_COORDS.LATITUDE,
+    longitude: DEFAULT_PRAYER_COORDS.LONGITUDE,
+    timezone: DEFAULT_PRAYER_COORDS.TIMEZONE,
+    calcMethod: 1,
+    school: ASR_SCHOOLS.HANAFI,
+    year,
+    month,
+  });
+  const today = days.find((d) => d.date === dateISO) || days[0];
+  const fajrAzaan = addMinutesHHmm(today.fajr, 5) || '05:50';
+  const fajrJamaat = addMinutesHHmm(today.fajr, 25) || '06:15';
+  const maghribAzaan = addMinutesHHmm(today.maghrib, 2) || '18:00';
+  const maghribJamaat = addMinutesHHmm(today.maghrib, 7) || '18:05';
+
+  return [
+    { name: PRAYERS.FAJR, azaanTime: fajrAzaan, jamaatTime: fajrJamaat, order: 1 },
+    { name: PRAYERS.ZUHR, azaanTime: '13:00', jamaatTime: '13:30', order: 2 },
+    { name: PRAYERS.ASR, azaanTime: '16:45', jamaatTime: '17:15', order: 3 },
+    { name: PRAYERS.MAGHRIB, azaanTime: maghribAzaan, jamaatTime: maghribJamaat, order: 4 },
+    { name: PRAYERS.ISHA, azaanTime: '20:00', jamaatTime: '20:30', order: 5 },
+    {
+      name: PRAYERS.JUMMAH,
+      azaanTime: '13:00',
+      khutbahTime: '13:15',
+      jamaatTime: '13:30',
+      order: 6,
+    },
+  ];
+};
 
 const buildDefaultSettings = (adminId) => ({
   name: 'MASJID AL-NOOR',
@@ -115,6 +146,7 @@ const runSeed = async () => {
     roles: roleSummary,
     admin: { created: 0, skipped: 0 },
     settings: { created: 0, skipped: 0 },
+    prayerSettings: { created: 0, skipped: 0 },
     prayerTimes: { created: 0, skipped: 0 },
     announcements: { created: 0, skipped: 0 },
   };
@@ -164,7 +196,7 @@ const runSeed = async () => {
   }
 
   // 3. Seed 6 PrayerTime records (idempotent)
-  for (const prayer of DEFAULT_PRAYER_TIMES) {
+  for (const prayer of buildDefaultPrayerTimes()) {
     const exists = await PrayerTime.findOne({ name: prayer.name });
     if (!exists) {
       await PrayerTime.create({ ...prayer, updatedBy: adminUser._id });
@@ -174,7 +206,16 @@ const runSeed = async () => {
     }
   }
 
-  // 4. Seed 3 sample Announcements only if collection is empty
+  // 4. Seed singleton PrayerSettings (idempotent)
+  const existingPrayerSettings = await PrayerSettings.findOne({ singletonKey: 'DEFAULT' });
+  if (!existingPrayerSettings) {
+    await PrayerSettings.getSettings();
+    summary.prayerSettings.created = 1;
+  } else {
+    summary.prayerSettings.skipped = 1;
+  }
+
+  // 5. Seed 3 sample Announcements only if collection is empty
   const announcementCount = await Announcement.countDocuments();
   if (announcementCount === 0) {
     await Announcement.insertMany(buildSampleAnnouncements(adminUser._id));
@@ -187,6 +228,7 @@ const runSeed = async () => {
   console.log(`Roles         : ${summary.roles.created} created, ${summary.roles.updated} updated, ${summary.roles.unchanged} unchanged`);
   console.log(`Admin User    : ${summary.admin.created} created, ${summary.admin.skipped} skipped`);
   console.log(`MasjidSettings: ${summary.settings.created} created, ${summary.settings.skipped} skipped`);
+  console.log(`PrayerSettings: ${summary.prayerSettings.created} created, ${summary.prayerSettings.skipped} skipped`);
   console.log(`PrayerTimes   : ${summary.prayerTimes.created} created, ${summary.prayerTimes.skipped} skipped`);
   console.log(`Announcements : ${summary.announcements.created} created, ${summary.announcements.skipped} skipped`);
   console.log('=================================\n');

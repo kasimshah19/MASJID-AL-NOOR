@@ -42,6 +42,24 @@ const envSchema = z
       ])
       .optional(),
     TZ: z.string().trim().min(1).default('Asia/Kolkata'),
+    ALADHAN_BASE_URL: z
+      .string()
+      .trim()
+      .url('ALADHAN_BASE_URL must be a valid URL')
+      .refine(
+        (val) => {
+          const protocol = new URL(val).protocol;
+          return protocol === 'http:' || protocol === 'https:';
+        },
+        { message: 'ALADHAN_BASE_URL must use http or https protocol' }
+      )
+      .default('https://api.aladhan.com/v1'),
+    PRAYER_CALC_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(200)
+      .max(30000)
+      .default(5000),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
     UPLOAD_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
     API_RATE_LIMIT_MAX: z.coerce.number().int().positive().optional(),
@@ -200,6 +218,8 @@ export const parseEnvConfig = (rawEnv) => {
         ? STORAGE_PROVIDERS.CLOUDINARY
         : STORAGE_PROVIDERS.NONE),
     tz: data.TZ,
+    aladhanBaseUrl: data.ALADHAN_BASE_URL.replace(/\/+$/, ''),
+    prayerCalcTimeoutMs: data.PRAYER_CALC_TIMEOUT_MS,
     authRateLimitMax: data.AUTH_RATE_LIMIT_MAX,
     uploadRateLimitMax: data.UPLOAD_RATE_LIMIT_MAX,
     apiRateLimitMax: data.API_RATE_LIMIT_MAX ?? (isProd ? 100 : 1000),

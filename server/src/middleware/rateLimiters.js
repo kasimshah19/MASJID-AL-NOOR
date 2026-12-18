@@ -49,7 +49,13 @@ export const uploadLimiter = createJsonLimiter(
  * General fallback /api limiter (100 / 15m in prod).
  * Public GET routes use publicReadLimiter (300) and are skipped here so they are not capped at 100.
  */
-const PUBLIC_GET_PATHS = new Set(['/settings', '/prayer-times']);
+const PUBLIC_GET_PATHS = new Set([
+  '/settings',
+  '/prayer-times',
+  '/ramadan',
+  '/special-timings',
+  '/display/tv',
+]);
 
 export const generalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -58,7 +64,10 @@ export const generalApiLimiter = rateLimit({
   legacyHeaders: false,
   skip: (req) =>
     req.method === 'GET' &&
-    (PUBLIC_GET_PATHS.has(req.path) || req.path.startsWith('/announcements')),
+    (PUBLIC_GET_PATHS.has(req.path) ||
+      req.path.startsWith('/prayer-times/') ||
+      req.path.startsWith('/calendar/hijri') ||
+      req.path.startsWith('/announcements')),
   message: {
     success: false,
     message: 'Too many requests from this IP, please try again after 15 minutes.',

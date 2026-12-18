@@ -88,6 +88,31 @@ const getExpectedOutcome = (probeKey, user, permissions, permissionParam) => {
       return permSet.has(PERMISSIONS.AUDIT_LOGS_READ)
         ? { status: 200, label: '200 (Allowed)' }
         : { status: 403, label: '403 (Forbidden)' };
+    case 'prayerSettingsGet':
+      return permSet.has(PERMISSIONS.PRAYERS_CONFIGURE)
+        ? { status: 200, label: '200 (Allowed)' }
+        : { status: 403, label: '403 (Forbidden)' };
+    case 'prayerSettingsPatchInvalid':
+    case 'prayerSettingsModeInvalid':
+      return permSet.has(PERMISSIONS.PRAYERS_CONFIGURE)
+        ? { status: 400, label: '400 (Authorized, invalid body)' }
+        : { status: 403, label: '403 (Forbidden)' };
+    case 'prayerSettingsVerifyInvalid':
+      return permSet.has(PERMISSIONS.PRAYERS_VERIFY)
+        ? { status: 400, label: '400 (Authorized, invalid body)' }
+        : { status: 403, label: '403 (Forbidden)' };
+    case 'prayerOverridePostInvalid':
+      return permSet.has(PERMISSIONS.PRAYERS_UPDATE)
+        ? { status: 400, label: '400 (Authorized, invalid body)' }
+        : { status: 403, label: '403 (Forbidden)' };
+    case 'calendarConfirmationsList':
+      return permSet.has(PERMISSIONS.CALENDAR_CONFIRM_DATES)
+        ? { status: 200, label: '200 (Allowed)' }
+        : { status: 403, label: '403 (Forbidden)' };
+    case 'specialTimingsAdminList':
+      return permSet.has(PERMISSIONS.SPECIAL_TIMINGS_MANAGE)
+        ? { status: 200, label: '200 (Allowed)' }
+        : { status: 403, label: '403 (Forbidden)' };
     default:
       return { status: 200, label: '200' };
   }
@@ -193,6 +218,52 @@ const RbacCheck = () => {
       label: 'Audit Logs GET (/api/audit-logs)',
       method: 'GET',
       path: '/audit-logs',
+    },
+    {
+      key: 'prayerSettingsGet',
+      label: 'Prayer Settings GET (/api/prayer-settings)',
+      method: 'GET',
+      path: '/prayer-settings',
+    },
+    {
+      key: 'prayerSettingsPatchInvalid',
+      label: 'Prayer Settings PATCH (Invalid Body)',
+      method: 'PATCH',
+      path: '/prayer-settings',
+      data: { calcMethod: 99 },
+    },
+    {
+      key: 'prayerSettingsVerifyInvalid',
+      label: 'Prayer Settings Verify POST (Invalid Body)',
+      method: 'POST',
+      path: '/prayer-settings/verify',
+      data: { unexpected: true },
+    },
+    {
+      key: 'prayerSettingsModeInvalid',
+      label: 'Prayer Mode PATCH (Invalid Body)',
+      method: 'PATCH',
+      path: '/prayer-settings/mode',
+      data: { mode: 'INVALID' },
+    },
+    {
+      key: 'prayerOverridePostInvalid',
+      label: 'Prayer Override POST (Invalid Body)',
+      method: 'POST',
+      path: '/prayer-overrides',
+      data: { prayer: 'FAJR' },
+    },
+    {
+      key: 'calendarConfirmationsList',
+      label: 'Calendar Confirmations GET (/api/calendar/confirmations)',
+      method: 'GET',
+      path: '/calendar/confirmations',
+    },
+    {
+      key: 'specialTimingsAdminList',
+      label: 'Special Timings Admin GET (/api/special-timings/admin)',
+      method: 'GET',
+      path: '/special-timings/admin',
     },
   ];
 

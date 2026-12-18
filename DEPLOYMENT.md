@@ -64,6 +64,8 @@ Complete beginner-friendly checklist for deploying **Render (API)** + **Vercel (
    - `API_RATE_LIMIT_MAX` = `100`
    - `PUBLIC_RATE_LIMIT_MAX` = `300`
    - `WRITE_RATE_LIMIT_MAX` = `60`
+   - `ALADHAN_BASE_URL` = `https://api.aladhan.com/v1` *(optional override for monthly astronomical calculation API)*
+   - `PRAYER_CALC_TIMEOUT_MS` = `5000` *(HTTP timeout ms before falling back transparently to local `adhan` math)*
    - `MONGODB_URI` = *(your production Atlas URI)*
    - `CLIENT_URL` = `https://YOUR-VERCEL-APP.vercel.app` *(temporary HTTPS placeholder until Step d)*
    - *(Optional Cloudinary vars)*: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
@@ -156,3 +158,25 @@ Render free-tier instances sleep after 15 minutes of inactivity and take **30–
 ### Rotating `JWT_SECRET` & Admin Password
 - See [SECURITY.md](SECURITY.md) for `npm run gen:secret` + `JWT_SECRET` rotation instructions.
 - Change Admin password anytime in **Dashboard → Profile → Change Password** (invalidates all older sessions across other devices immediately).
+
+---
+
+## (j) Masjid TV Signage Display (`/tv`) Setup Guide
+
+Open `https://YOUR-DOMAIN/tv` on a dedicated lobby TV browser or kiosk box:
+
+- **URL Query Options:**
+  - `?theme=light` *(default is high-contrast emerald dark theme for low glare)*
+  - `?ticker=off` *(hides bottom announcement ticker if preferred)*
+- **Built-in TV Behavior:**
+  - Uses server-synced clock (`Asia/Kolkata`), `Screen Wake Lock API` (when supported), `90s` subtle `±2px` pixel shift to prevent OLED/LED burn-in, daily silent reload at `03:00`, `60s` (`±10s` jitter) ETag polling, and automatic `localStorage` fallback with an `"Offline since HH:MM"` badge if Wi-Fi drops.
+- **Recommended Kiosk Launch (Spare PC / Mini-PC with Chrome or Chromium):**
+  ```bash
+  chrome --kiosk --app=https://YOUR-DOMAIN/tv --noerrdialogs --disable-infobars --autoplay-policy=no-user-gesture-required
+  ```
+  - On Windows, create a shortcut in `shell:startup`; on Linux/Raspberry Pi, add it to autostart with screen blanking disabled.
+- **TV Device Setup Tips:**
+  - **Android TV / Chromecast with Google TV:** Install **TV Bro** or **Fully Kiosk Browser** (supports fullscreen immersive mode, disabling sleep, and auto-launching `https://YOUR-DOMAIN/tv` on boot).
+  - **Amazon Fire TV / Fire Stick:** Use **Amazon Silk** (open menu → Request Desktop Site / Fullscreen, or enable **Keep Screen On** / **Stay Awake** in Developer Options + Launch on Boot).
+- **Press `F`** inside `/tv` or click the top-right fullscreen button to toggle fullscreen interactively.
+- **Before Enabling `AUTO` Prayer Mode:** Run migration `002-prayer-v2` (after `mongodump`) and complete [docs/IMAM-VERIFICATION.md](docs/IMAM-VERIFICATION.md) with your Imam.

@@ -16,6 +16,12 @@ import {
   updatePrayerTimeSchema,
 } from '../validators/prayerTime.validator.js';
 import {
+  scheduleDateQuerySchema,
+  scheduleMonthQuerySchema,
+} from '../validators/calendar.validator.js';
+import {
+  getPrayerScheduleDay,
+  getPrayerScheduleMonth,
   getPrayerTimes,
   updateAllPrayerTimes,
   updateSinglePrayerTime,
@@ -25,7 +31,21 @@ const router = Router();
 
 router.get('/', publicReadLimiter, getPrayerTimes);
 
-// Concurrency policy: last write wins
+router.get(
+  '/schedule',
+  publicReadLimiter,
+  validate({ query: scheduleDateQuerySchema }),
+  getPrayerScheduleDay
+);
+
+router.get(
+  '/schedule/month',
+  publicReadLimiter,
+  validate({ query: scheduleMonthQuerySchema }),
+  getPrayerScheduleMonth
+);
+
+// Concurrency policy: last write wins (blocked in AUTO mode except JUMMAH)
 router.put(
   '/',
   protect,

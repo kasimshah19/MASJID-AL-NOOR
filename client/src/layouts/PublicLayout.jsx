@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import useAuth from '../hooks/useAuth.js';
 import useFetch from '../hooks/useFetch.js';
 import { getSettings } from '../api/settings.api.js';
@@ -31,6 +31,13 @@ const PUBLIC_NAV_ITEMS = [
   { to: '/announcements', label: 'Announcements' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
+];
+
+const ISLAMIC_TOOL_ITEMS = [
+  { to: '/ramadan', label: 'Ramadan Timetable' },
+  { to: '/hijri-calendar', label: 'Hijri Calendar' },
+  { to: '/qibla', label: 'Qibla Finder' },
+  { to: '/zakat', label: 'Zakat Calculator' },
 ];
 
 const MasjidLogoMark = ({ className = '' }) => (
@@ -76,9 +83,12 @@ const PublicLayout = () => {
     typeof window !== 'undefined' ? window.scrollY > 24 : false
   );
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
 
   const toggleBtnRef = useRef(null);
   const drawerRef = useRef(null);
+  const toolsRef = useRef(null);
   const wasOpenRef = useRef(false);
 
   const fetchSettings = useCallback(({ signal }) => getSettings({ signal }), []);
@@ -181,6 +191,26 @@ const PublicLayout = () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!toolsOpen) return undefined;
+    const handleOutsideClick = (event) => {
+      if (toolsRef.current && !toolsRef.current.contains(event.target)) {
+        setToolsOpen(false);
+      }
+    };
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') {
+        setToolsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [toolsOpen]);
 
   const closeMobile = () => setMobileOpen(false);
 
@@ -306,6 +336,70 @@ const PublicLayout = () => {
               </NavLink>
             ))}
 
+            {/* Accessible Islamic Tools dropdown */}
+            <div ref={toolsRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={toolsOpen}
+                aria-haspopup="menu"
+                onClick={() => setToolsOpen((prev) => !prev)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown' && !toolsOpen) {
+                    e.preventDefault();
+                    setToolsOpen(true);
+                  }
+                }}
+                className={`inline-flex items-center gap-1 min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                  isTransparentOverHero
+                    ? 'text-white/90 hover:text-white hover:bg-white/10'
+                    : 'text-ink-muted hover:text-primary-800 hover:bg-surface-muted'
+                }`}
+              >
+                <span>Islamic Tools</span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform ${toolsOpen ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {toolsOpen && (
+                <div
+                  role="menu"
+                  aria-label="Islamic Tools"
+                  onKeyDown={(e) => {
+                    const items = Array.from(e.currentTarget.querySelectorAll('a[role="menuitem"]'));
+                    const idx = items.indexOf(document.activeElement);
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      items[(idx + 1) % items.length]?.focus();
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      items[(idx - 1 + items.length) % items.length]?.focus();
+                    }
+                  }}
+                  className="absolute right-0 mt-1.5 w-52 rounded-xl border border-border bg-surface-card p-1.5 shadow-elevated z-50"
+                >
+                  {ISLAMIC_TOOL_ITEMS.map((tool) => (
+                    <NavLink
+                      key={tool.to}
+                      to={tool.to}
+                      role="menuitem"
+                      onClick={() => setToolsOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center min-h-[40px] px-3 rounded-lg text-sm font-medium transition-colors ${
+                          isActive
+                            ? 'bg-primary-50 text-primary-900 font-semibold'
+                            : 'text-ink hover:bg-surface-muted'
+                        }`
+                      }
+                    >
+                      {tool.label}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <span
               aria-hidden="true"
               className={`h-5 w-px mx-2 ${
@@ -414,6 +508,35 @@ const PublicLayout = () => {
                     {item.label}
                   </NavLink>
                 ))}
+
+                <div className="pt-1 border-t border-border/60">
+                  <button
+                    type="button"
+                    aria-expanded={mobileToolsOpen}
+                    onClick={() => setMobileToolsOpen((prev) => !prev)}
+                    className="w-full flex items-center justify-between min-h-[48px] px-4 rounded-xl text-base font-medium text-ink hover:bg-surface-muted cursor-pointer"
+                  >
+                    <span>Islamic Tools</span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${mobileToolsOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {mobileToolsOpen && (
+                    <div className="pl-3 space-y-1">
+                      {ISLAMIC_TOOL_ITEMS.map((tool) => (
+                        <NavLink
+                          key={tool.to}
+                          to={tool.to}
+                          className={mobileNavLinkClass}
+                          onClick={closeMobile}
+                        >
+                          {tool.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -490,7 +613,7 @@ const PublicLayout = () => {
                 Explore
               </h2>
               <ul className="space-y-1.5 text-sm">
-                {PUBLIC_NAV_ITEMS.map((item) => (
+                {[...PUBLIC_NAV_ITEMS, ...ISLAMIC_TOOL_ITEMS].map((item) => (
                   <li key={item.to}>
                     <Link
                       to={item.to}

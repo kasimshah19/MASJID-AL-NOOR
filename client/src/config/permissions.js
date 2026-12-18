@@ -39,6 +39,11 @@ export const PERMISSIONS = Object.freeze({
 
   PRAYERS_READ: 'prayers.read',
   PRAYERS_UPDATE: 'prayers.update',
+  PRAYERS_CONFIGURE: 'prayers.configure',
+  PRAYERS_VERIFY: 'prayers.verify',
+
+  CALENDAR_CONFIRM_DATES: 'calendar.confirm_dates',
+  SPECIAL_TIMINGS_MANAGE: 'special_timings.manage',
 
   ANNOUNCEMENTS_CREATE: 'announcements.create',
   ANNOUNCEMENTS_UPDATE_OWN: 'announcements.update_own',
@@ -115,3 +120,37 @@ export const DAILY_PRAYER_ORDER = Object.freeze([
 ]);
 
 export const TIME_24H_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+export const PRAYER_MODES = Object.freeze({
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+});
+
+export const JAMAAT_RULE_TYPES = Object.freeze({
+  FIXED: 'FIXED',
+  OFFSET: 'OFFSET',
+});
+
+export const SPECIAL_TIMING_TYPES = Object.freeze({
+  EID_FITR: 'EID_FITR',
+  EID_ADHA: 'EID_ADHA',
+});
+
+export const SPECIAL_TIMING_STATUSES = Object.freeze({
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+});
+
+export const CALC_METHOD_OPTIONS = Object.freeze([
+  { id: 0, name: 'Shia Ithna-Ashari (Jafari)' },
+  { id: 1, name: 'University of Islamic Sciences, Karachi' },
+  { id: 2, name: 'Islamic Society of North America (ISNA)' },
+  { id: 3, name: 'Muslim World League (MWL)' },
+  { id: 4, name: 'Umm Al-Qura University, Makkah' },
+  { id: 5, name: 'Egyptian General Authority of Survey' },
+]);
+
+export const ASR_SCHOOL_OPTIONS = Object.freeze([
+  { id: 1, name: 'Hanafi (Later Asr)' },
+  { id: 0, name: "Standard (Shafi'i, Maliki, Hanbali)" },
+]);

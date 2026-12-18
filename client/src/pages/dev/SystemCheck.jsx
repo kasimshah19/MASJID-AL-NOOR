@@ -11,6 +11,10 @@ const CHECK_TARGETS = [
   { key: 'health', label: 'API Health', path: '/health' },
   { key: 'settings', label: 'Masjid Settings', path: '/settings' },
   { key: 'prayerTimes', label: 'Prayer Times', path: '/prayer-times' },
+  { key: 'prayerSchedule', label: 'Resolved Schedule', path: '/prayer-times/schedule' },
+  { key: 'ramadan', label: 'Ramadan Calendar', path: '/ramadan' },
+  { key: 'hijriToday', label: 'Hijri Today', path: '/calendar/hijri/today' },
+  { key: 'tvDisplay', label: 'Masjid TV Payload', path: '/display/tv' },
   { key: 'announcements', label: 'Announcements', path: '/announcements?limit=3&page=1' },
   { key: 'authMe', label: 'Auth /me', path: '/auth/me', allowGuest401: true },
 ];
@@ -135,6 +139,18 @@ const SystemCheck = () => {
                 <span>
                   Time: <strong className="text-ink">{item.durationMs} ms</strong>
                 </span>
+                {(item.payload?.data?.calcSource ||
+                  item.payload?.data?.calculationInfo?.source ||
+                  item.payload?.data?.today?.calcSource) && (
+                  <span>
+                    Source:{' '}
+                    <strong className="text-ink">
+                      {item.payload?.data?.calcSource ||
+                        item.payload?.data?.calculationInfo?.source ||
+                        item.payload?.data?.today?.calcSource}
+                    </strong>
+                  </span>
+                )}
               </div>
 
               {item.key === 'prayerTimes' && item.pass && item.payload?.data && (

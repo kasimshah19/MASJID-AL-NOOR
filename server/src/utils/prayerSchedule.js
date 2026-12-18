@@ -1,4 +1,5 @@
 import { DAILY_PRAYER_ORDER, PRAYERS } from '../config/constants.js';
+import { addDaysISO } from '../lib/hijri.js';
 
 const SECONDS_PER_DAY = 24 * 3600;
 
@@ -86,22 +87,32 @@ export const getStartOfTodayInTimeZone = (
 
 /**
  * Pure computation of the next upcoming Jamaat prayer in the configured timezone.
+ * - Accepts either a flat `prayers` array (Phase 5 compatibility) OR `resolveForDate(dateISO)` callback
+ *   so post-Isha wrap uses TOMORROW's resolved Fajr timing accurately.
  * - Replaces ZUHR with JUMMAH on Fridays.
- * - Exact Jamaat time (jamaatSeconds <= nowSeconds) counts as already passed so
- *   the countdown cleanly advances to the following prayer.
- * - Wraps to tomorrow's FAJR after Isha.
+ * - Exact Jamaat time (jamaatSeconds <= nowSeconds) counts as passed.
  */
 export const getNextPrayer = (
-  prayers,
+  prayersOrResolver,
   now = new Date(),
-  timeZone = 'Asia/Kolkata'
+  timeZone = 'Asia/Kolkata',
+  resolveForDate = null
 ) => {
-  if (!Array.isArray(prayers) || prayers.length === 0) {
+  const { dateISO, isFriday, nowSeconds } = getTimeZoneParts(now, timeZone);
+
+  const resolverFn =
+    typeof prayersOrResolver === 'function' ? prayersOrResolver : resolveForDate;
+
+  const todayPrayers =
+    typeof prayersOrResolver === 'function'
+      ? prayersOrResolver(dateISO)
+      : prayersOrResolver;
+
+  if (!Array.isArray(todayPrayers) || todayPrayers.length === 0) {
     return null;
   }
 
-  const byName = new Map(prayers.map((p) => [p.name, p]));
-  const { isFriday, nowSeconds } = getTimeZoneParts(now, timeZone);
+  const byName = new Map(todayPrayers.map((p) => [p.name, p]));
 
   const scheduleNames = DAILY_PRAYER_ORDER.map((name) => {
     if (isFriday && name === PRAYERS.ZUHR && byName.has(PRAYERS.JUMMAH)) {
@@ -127,7 +138,17 @@ export const getNextPrayer = (
     }
   }
 
-  const fajr = byName.get(PRAYERS.FAJR) || candidates[0];
+  let tomorrowFajr = null;
+  if (typeof resolverFn === 'function') {
+    const tomorrowISO = addDaysISO(dateISO, 1);
+    const tomorrowPrayers = resolverFn(tomorrowISO);
+    if (Array.isArray(tomorrowPrayers)) {
+      tomorrowFajr =
+        tomorrowPrayers.find((p) => p.name === PRAYERS.FAJR) || tomorrowPrayers[0];
+    }
+  }
+
+  const fajr = tomorrowFajr || byName.get(PRAYERS.FAJR) || candidates[0];
   if (!fajr) return null;
 
   return {

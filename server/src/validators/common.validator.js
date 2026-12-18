@@ -20,3 +20,30 @@ export const time24hSchema = z
   .string()
   .trim()
   .regex(TIME_24H_REGEX, 'Time must be in 24-hour HH:mm format');
+
+export const dateISOSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
+  .refine((val) => {
+    const [y, m, d] = val.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return (
+      dt.getUTCFullYear() === y &&
+      dt.getUTCMonth() === m - 1 &&
+      dt.getUTCDate() === d
+    );
+  }, 'Invalid calendar date');
+
+/**
+ * Rejects arrays, objects, and operator values on query parameters before parsing integers.
+ */
+export const scalarIntQuerySchema = (min, max, label = 'Value') =>
+  z
+    .string()
+    .trim()
+    .regex(/^-?\d+$/, `${label} must be an integer`)
+    .transform((val) => Number.parseInt(val, 10))
+    .refine((n) => Number.isInteger(n) && n >= min && n <= max, {
+      message: `${label} must be between ${min} and ${max}`,
+    });

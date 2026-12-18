@@ -26,6 +26,9 @@
     "test:softdelete": "node scripts/softdelete.smoke.test.js",
     "test:migration": "node scripts/migration.test.js",
     "test:prayer": "node scripts/prayer.smoke.test.js",
+    "test:prayerv2": "node scripts/prayerv2.smoke.test.js",
+    "test:calendar": "node scripts/calendar.smoke.test.js",
+    "test:tv": "node scripts/tv.smoke.test.js",
     "test:announcements": "node scripts/announcements.smoke.test.js",
     "test:settings": "node scripts/settings.smoke.test.js",
     "test:profile": "node scripts/profile.smoke.test.js",
@@ -43,6 +46,7 @@
   ],
   "license": "ISC",
   "dependencies": {
+    "adhan": "^4.4.6",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.12.0",
     "compression": "^1.8.2",
