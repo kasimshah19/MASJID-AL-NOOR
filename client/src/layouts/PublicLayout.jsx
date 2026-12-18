@@ -322,7 +322,7 @@ const PublicLayout = () => {
                 >
                   {user?.name}
                 </span>
-                <Button to={getDashboardPath(user?.role)} size="sm">
+                <Button to={getDashboardPath(user)} size="sm">
                   Dashboard
                 </Button>
                 <Button
@@ -424,7 +424,7 @@ const PublicLayout = () => {
                     Signed in as <strong className="text-ink">{user?.name}</strong>
                   </p>
                   <div className="grid grid-cols-2 gap-2">
-                    <Button to={getDashboardPath(user?.role)} onClick={closeMobile}>
+                    <Button to={getDashboardPath(user)} onClick={closeMobile}>
                       Dashboard
                     </Button>
                     <Button variant="outline" onClick={handleLogout}>

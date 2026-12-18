@@ -1,6 +1,9 @@
 import env from '../config/env.js';
 import connectDB, { closeDB } from '../config/db.js';
 import User from '../models/User.js';
+import Role from '../models/Role.js';
+import AuditLog from '../models/AuditLog.js';
+import StoredFile from '../models/StoredFile.js';
 import PrayerTime from '../models/PrayerTime.js';
 import Announcement from '../models/Announcement.js';
 import MasjidSettings from '../models/MasjidSettings.js';
@@ -11,7 +14,15 @@ import MasjidSettings from '../models/MasjidSettings.js';
  */
 const syncAllIndexes = async () => {
   await connectDB();
-  const models = [User, PrayerTime, Announcement, MasjidSettings];
+  const models = [
+    User,
+    Role,
+    AuditLog,
+    StoredFile,
+    PrayerTime,
+    Announcement,
+    MasjidSettings,
+  ];
 
   for (const model of models) {
     await model.syncIndexes();

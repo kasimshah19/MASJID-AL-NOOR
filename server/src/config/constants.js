@@ -6,9 +6,18 @@
 export const ROLES = Object.freeze({
   ADMIN: 'ADMIN',
   IMAM: 'IMAM',
+  COMMITTEE: 'COMMITTEE',
+  TREASURER: 'TREASURER',
+  AUDITOR: 'AUDITOR',
+  TEACHER: 'TEACHER',
+  VOLUNTEER: 'VOLUNTEER',
+  PARENT: 'PARENT',
   MEMBER: 'MEMBER',
 });
 
+/**
+ * System role keys ordered from highest privilege priority to lowest base role.
+ */
 export const ROLE_VALUES = Object.freeze(Object.values(ROLES));
 
 export const PRAYERS = Object.freeze({
@@ -53,6 +62,72 @@ export const COOKIE_MODES = Object.freeze({
   PROXY: 'proxy',
   CROSS_SITE: 'cross-site',
 });
+
+export const STORAGE_PROVIDERS = Object.freeze({
+  CLOUDINARY: 'cloudinary',
+  MEMORY: 'memory',
+  NONE: 'none',
+});
+
+export const STORAGE_PROVIDER_VALUES = Object.freeze(
+  Object.values(STORAGE_PROVIDERS)
+);
+
+export const FILE_VISIBILITIES = Object.freeze({
+  PUBLIC: 'public',
+  PRIVATE: 'private',
+});
+
+export const FILE_VISIBILITY_VALUES = Object.freeze(
+  Object.values(FILE_VISIBILITIES)
+);
+
+export const STORED_FILE_KINDS = Object.freeze({
+  SETTINGS_HERO: 'settings-hero',
+  SETTINGS_PHOTO: 'settings-photo',
+  GENERIC: 'generic',
+});
+
+export const STORED_FILE_KIND_VALUES = Object.freeze(
+  Object.values(STORED_FILE_KINDS)
+);
+
+export const AUDIT_ACTIONS = Object.freeze({
+  AUTH_REGISTER: 'auth.register',
+  AUTH_LOGIN: 'auth.login',
+  AUTH_LOGIN_FAILED: 'auth.login_failed',
+  AUTH_LOGOUT: 'auth.logout',
+  AUTH_PASSWORD_CHANGED: 'auth.password_changed',
+  PROFILE_UPDATED: 'profile.updated',
+  USERS_CREATED: 'users.created',
+  USERS_UPDATED: 'users.updated',
+  USERS_ROLES_CHANGED: 'users.roles_changed',
+  USERS_STATUS_CHANGED: 'users.status_changed',
+  USERS_PASSWORD_RESET: 'users.password_reset',
+  PRAYERS_UPDATED: 'prayers.updated',
+  ANNOUNCEMENTS_CREATED: 'announcements.created',
+  ANNOUNCEMENTS_UPDATED: 'announcements.updated',
+  ANNOUNCEMENTS_DELETED: 'announcements.deleted',
+  ANNOUNCEMENTS_RESTORED: 'announcements.restored',
+  SETTINGS_UPDATED: 'settings.updated',
+  SETTINGS_IMAGE_UPLOADED: 'settings.image_uploaded',
+  SETTINGS_IMAGE_REMOVED: 'settings.image_removed',
+  ACCESS_DENIED: 'access.denied',
+});
+
+export const AUDIT_ACTION_VALUES = Object.freeze(
+  Object.values(AUDIT_ACTIONS)
+);
+
+export const AUDIT_OUTCOMES = Object.freeze({
+  SUCCESS: 'success',
+  DENIED: 'denied',
+  FAILURE: 'failure',
+});
+
+export const AUDIT_OUTCOME_VALUES = Object.freeze(
+  Object.values(AUDIT_OUTCOMES)
+);
 
 export const ERROR_CODES = Object.freeze({
   PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',

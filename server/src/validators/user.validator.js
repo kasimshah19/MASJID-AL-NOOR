@@ -47,7 +47,12 @@ export const createUserSchema = z
       .min(2, 'Name must be at least 2 characters')
       .max(60, 'Name cannot exceed 60 characters'),
     email: z.string().trim().toLowerCase().email('Please provide a valid email address'),
-    role: z.enum(ROLE_VALUES),
+    roles: z
+      .array(z.string().trim().min(1))
+      .max(20, 'Too many roles specified')
+      .optional(),
+    // @deprecated Kept for legacy API compatibility; prefer `roles[]`
+    role: z.enum(ROLE_VALUES).optional(),
     phone: z
       .string()
       .trim()
@@ -76,6 +81,13 @@ export const updateUserDetailsSchema = z
     path: ['name'],
   });
 
+export const updateRolesSchema = z
+  .object({
+    roles: z.array(z.string().trim().min(1)).max(20, 'Too many roles specified'),
+  })
+  .strict();
+
+// @deprecated Legacy single-role validator retained for backward compatibility
 export const updateRoleSchema = z
   .object({
     role: z.enum(ROLE_VALUES),

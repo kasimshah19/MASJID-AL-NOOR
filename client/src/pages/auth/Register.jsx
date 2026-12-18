@@ -83,7 +83,7 @@ const Register = () => {
         ...(values.phone ? { phone: values.phone } : {}),
       };
       const user = await registerUser(payload);
-      const fallback = getDashboardPath(user?.role);
+      const fallback = getDashboardPath(user);
       const target = getSafeRedirect(rawFrom, fallback);
       navigate(target, { replace: true });
     } catch (err) {

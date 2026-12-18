@@ -1,11 +1,12 @@
-import env from '../config/env.js';
-import { getPermissionsForRole } from '../config/permissions.js';
+import { AUDIT_ACTIONS } from '../config/constants.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { signToken } from '../utils/token.js';
+import { recordAudit } from './audit.service.js';
+import { ensureRoleCache, resolveUserAccess } from './rbac.service.js';
 
 /**
- * Return the authenticated user's profile with computed permissions.
+ * Return the authenticated user's profile with multi-role summary and computed permissions.
  */
 export const getOwnProfile = async (userId) => {
   const user = await User.findById(userId);
@@ -13,29 +14,33 @@ export const getOwnProfile = async (userId) => {
     throw ApiError.unauthorized('Authentication required');
   }
 
-  const safeUser = user.toJSON();
+  const roleMap = await ensureRoleCache();
+  const { roles, role, permissions } = resolveUserAccess(user, roleMap);
+
   return {
-    ...safeUser,
-    permissions: getPermissionsForRole(safeUser.role),
+    ...user.toJSON(),
+    roles,
+    role,
+    permissions,
   };
 };
 
 /**
  * Update the authenticated user's own name and/or phone (no-op returns without writing).
  */
-export const updateOwnProfile = async (userId, { name, phone }) => {
+export const updateOwnProfile = async (userId, { name, phone }, req = null) => {
   const user = await User.findById(userId);
   if (!user || !user.isActive) {
     throw ApiError.unauthorized('Authentication required');
   }
 
-  let changed = false;
+  const changedFields = [];
 
   if (name !== undefined) {
     const trimmedName = name.trim();
     if (trimmedName !== user.name) {
       user.name = trimmedName;
-      changed = true;
+      changedFields.push('name');
     }
   }
 
@@ -44,21 +49,29 @@ export const updateOwnProfile = async (userId, { name, phone }) => {
     const prevPhone = user.phone || '';
     if (nextPhone !== prevPhone) {
       user.phone = nextPhone;
-      changed = true;
+      changedFields.push('phone');
     }
   }
 
-  if (!changed) {
-    return user.toJSON();
+  const roleMap = await ensureRoleCache();
+  const { roles, role } = resolveUserAccess(user, roleMap);
+
+  if (changedFields.length === 0) {
+    return { ...user.toJSON(), roles, role };
   }
 
   await user.save();
 
-  if (!env.isTest) {
-    console.info(`[AUDIT] ${userId} updated own profile`);
-  }
+  await recordAudit({
+    req,
+    actor: user,
+    action: AUDIT_ACTIONS.PROFILE_UPDATED,
+    entityType: 'User',
+    entityId: user._id,
+    metadata: { changedFields },
+  });
 
-  return user.toJSON();
+  return { ...user.toJSON(), roles, role };
 };
 
 /**
@@ -66,7 +79,11 @@ export const updateOwnProfile = async (userId, { name, phone }) => {
  * Clears mustChangePassword, triggers passwordChangedAt (invalidating old sessions),
  * and issues a fresh JWT so the active device stays authenticated.
  */
-export const changeOwnPassword = async (userId, { currentPassword, newPassword }) => {
+export const changeOwnPassword = async (
+  userId,
+  { currentPassword, newPassword },
+  req = null
+) => {
   const user = await User.findById(userId).select('+password');
   if (!user || !user.isActive) {
     throw ApiError.unauthorized('Authentication required');
@@ -85,13 +102,20 @@ export const changeOwnPassword = async (userId, { currentPassword, newPassword }
   await user.save();
 
   const token = signToken(user._id);
+  const roleMap = await ensureRoleCache();
+  const { roles, role } = resolveUserAccess(user, roleMap);
 
-  if (!env.isTest) {
-    console.info(`[AUDIT] ${userId} changed own password`);
-  }
+  await recordAudit({
+    req,
+    actor: user,
+    action: AUDIT_ACTIONS.AUTH_PASSWORD_CHANGED,
+    entityType: 'User',
+    entityId: user._id,
+    metadata: { mode: 'self' },
+  });
 
   return {
     token,
-    user: user.toJSON(),
+    user: { ...user.toJSON(), roles, role },
   };
 };

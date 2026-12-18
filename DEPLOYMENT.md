@@ -25,6 +25,7 @@ Complete beginner-friendly checklist for deploying **Render (API)** + **Vercel (
    - Do **not** grant `Atlas admin` or `Read and write to any database`.
    - Grant **Built-in Role → `readWrite`** scoped specifically to `masjid_al_noor_prod`.
    - Use **Autogenerate Secure Password** (avoid `@`, `:`, `/` characters unless URL-encoded).
+   - *Audit Log DB-level Immutability Note:* Application Mongoose hooks block updates/deletes on `AuditLog`; for full defense-in-depth immutability against accidental direct DB edits, configure production `auditlogs` access using a MongoDB role restricted to `insert` and `find` (no `update` or `remove` on `auditlogs`).
 3. **Network Access:**
    - Render free tier has outbound dynamic IPs, so add **`0.0.0.0/0`** with a strong DB password and TLS (Atlas enforces TLS automatically).
    - *Trade-off & Alternative:* Allowing `0.0.0.0/0` relies on strong credentials + TLS rather than IP allowlisting. For strict IP-restricted access, upgrade Render to a paid tier with static outbound IPs and add only those IPs in Atlas.
@@ -67,13 +68,16 @@ Complete beginner-friendly checklist for deploying **Render (API)** + **Vercel (
    - `CLIENT_URL` = `https://YOUR-VERCEL-APP.vercel.app` *(temporary HTTPS placeholder until Step d)*
    - *(Optional Cloudinary vars)*: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 4. Deploy and wait for green **Live** status (`/api/health/ready` returns `200`).
-5. **Sync production indexes & run one-time Seed:**
-   - Open **Render Shell** (paid) or temporarily run from a secure local terminal targeting `MONGODB_URI` / one-time job with `SEED_ADMIN_PASSWORD` (`>= 12` chars, **never** `ChangeMe@123`):
+5. **Take `mongodump` backup (for existing DBs), sync indexes, run migrations & seed:**
+   - First back up any existing production database via `mongodump` (see [scripts/backup.md](scripts/backup.md)).
+   - Open **Render Shell** (paid) or temporarily run from a secure terminal targeting `MONGODB_URI`:
      ```bash
      npm run db:indexes
+     CONFIRM_MIGRATE=yes npm run migrate:up
+     npm run migrate:status
      npm run seed
      ```
-   - Remove temporary `SEED_ADMIN_*` variables from Render once seeded, or rotate the Admin password immediately from **Dashboard → Profile**.
+   - *(Note: In production, startup checks refuse to boot if RBAC `roles` haven't been synced by `migrate:up`. Set `SEED_ADMIN_PASSWORD` `>= 12` chars and remove temporary `SEED_ADMIN_*` / `CONFIRM_MIGRATE` env vars once done.)*
 
 ---
 

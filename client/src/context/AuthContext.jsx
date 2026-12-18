@@ -187,8 +187,31 @@ export const AuthProvider = ({ children }) => {
     [permissions]
   );
 
+  const hasAnyPermission = useCallback(
+    (...perms) => perms.flat().some((p) => Boolean(p && permissions.includes(p))),
+    [permissions]
+  );
+
+  const hasAllPermissions = useCallback(
+    (...perms) => {
+      const flat = perms.flat().filter(Boolean);
+      return flat.length > 0 && flat.every((p) => permissions.includes(p));
+    },
+    [permissions]
+  );
+
   const hasRole = useCallback(
-    (...roles) => Boolean(user?.role && roles.includes(user.role)),
+    (...roles) => {
+      if (!user) return false;
+      const flat = roles.flat();
+      const userRoles =
+        Array.isArray(user.roles) && user.roles.length > 0
+          ? user.roles
+          : user.role
+            ? [user.role]
+            : [];
+      return flat.some((r) => userRoles.includes(r));
+    },
     [user]
   );
 
@@ -206,6 +229,8 @@ export const AuthProvider = ({ children }) => {
       refreshUser,
       updateUserLocally,
       hasPermission,
+      hasAnyPermission,
+      hasAllPermissions,
       hasRole,
     }),
     [
@@ -219,6 +244,8 @@ export const AuthProvider = ({ children }) => {
       refreshUser,
       updateUserLocally,
       hasPermission,
+      hasAnyPermission,
+      hasAllPermissions,
       hasRole,
     ]
   );

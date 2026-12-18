@@ -3,7 +3,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { getDashboardPath } from '../utils/roleRedirect.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
-import RoleBadge from '../components/ui/RoleBadge.jsx';
+import RoleBadges from '../components/ui/RoleBadges.jsx';
 
 /**
  * 403 Forbidden page rendered in place when an authenticated user lacks role/permission access.
@@ -11,7 +11,7 @@ import RoleBadge from '../components/ui/RoleBadge.jsx';
 const Forbidden = () => {
   useDocumentTitle('Access Denied');
   const { user } = useAuth();
-  const dashboardPath = getDashboardPath(user?.role);
+  const dashboardPath = getDashboardPath(user);
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4">
@@ -24,10 +24,10 @@ const Forbidden = () => {
           <p className="text-sm text-ink-muted">
             You do not have permission to view this page.
           </p>
-          {user?.role && (
-            <div className="flex items-center justify-center gap-2 text-xs text-ink-muted pt-1">
-              <span>Current role:</span>
-              <RoleBadge role={user.role} />
+          {user && (
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-ink-muted pt-1">
+              <span>Current roles:</span>
+              <RoleBadges user={user} />
             </div>
           )}
         </div>

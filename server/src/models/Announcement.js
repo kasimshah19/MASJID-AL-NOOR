@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import './User.js';
+import softDeletePlugin from './plugins/softDelete.js';
 import {
   ANNOUNCEMENT_CATEGORIES,
   ANNOUNCEMENT_CATEGORIES_MAP,
@@ -51,8 +52,11 @@ const announcementSchema = new mongoose.Schema(
   }
 );
 
+announcementSchema.plugin(softDeletePlugin);
+
 announcementSchema.index({ isPinned: -1, createdAt: -1 });
 announcementSchema.index({ category: 1, isPinned: -1, createdAt: -1 });
+announcementSchema.index({ deletedAt: 1, createdAt: -1 });
 
 const Announcement = mongoose.model('Announcement', announcementSchema);
 

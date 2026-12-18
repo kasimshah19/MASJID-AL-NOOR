@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { PERMISSIONS } from '../config/permissions.js';
-import { protect, requirePasswordChangeResolved, requirePermission } from '../middleware/auth.js';
+import {
+  protect,
+  requirePasswordChangeResolved,
+  requirePermission,
+} from '../middleware/auth.js';
 import {
   authenticatedWriteLimiter,
   publicReadLimiter,

@@ -1,10 +1,11 @@
 import bcrypt from 'bcryptjs';
-import { ROLES } from '../config/constants.js';
-import { getPermissionsForRole } from '../config/permissions.js';
+import { AUDIT_ACTIONS, AUDIT_OUTCOMES, ROLES } from '../config/constants.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { loginThrottle } from '../utils/loginThrottle.js';
 import { signToken } from '../utils/token.js';
+import { recordAudit } from './audit.service.js';
+import { ensureRoleCache, resolveUserAccess } from './rbac.service.js';
 
 // Precomputed valid bcrypt cost-12 hash used for constant-time missing-user login checks
 const DUMMY_PASSWORD_HASH =
@@ -13,9 +14,9 @@ const DUMMY_PASSWORD_HASH =
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
 /**
- * Public registration always creates a MEMBER account regardless of client input.
+ * Public registration always creates a base MEMBER account regardless of client input.
  */
-export const registerUser = async ({ name, email, password, phone }) => {
+export const registerUser = async ({ name, email, password, phone }, req = null) => {
   const normalizedEmail = normalizeEmail(email);
 
   const existingUser = await User.findOne({ email: normalizedEmail }).lean();
@@ -28,14 +29,30 @@ export const registerUser = async ({ name, email, password, phone }) => {
     email: normalizedEmail,
     password,
     phone: phone?.trim() || undefined,
-    role: ROLES.MEMBER,
+    roles: [ROLES.MEMBER],
   });
 
+  const roleMap = await ensureRoleCache();
+  const { roles, role, permissions } = resolveUserAccess(user, roleMap);
   const token = signToken(user._id);
-  const safeUser = user.toJSON();
+  const safeUser = {
+    ...user.toJSON(),
+    roles,
+    role,
+  };
+
+  await recordAudit({
+    req,
+    actor: user,
+    action: AUDIT_ACTIONS.AUTH_REGISTER,
+    entityType: 'User',
+    entityId: user._id,
+    metadata: { roles },
+  });
+
   return {
     user: safeUser,
-    permissions: getPermissionsForRole(safeUser.role),
+    permissions,
     token,
   };
 };
@@ -43,7 +60,7 @@ export const registerUser = async ({ name, email, password, phone }) => {
 /**
  * Authenticate a user by email and password with constant-time invalid-email handling.
  */
-export const loginUser = async ({ email, password }) => {
+export const loginUser = async ({ email, password }, req = null) => {
   const normalizedEmail = normalizeEmail(email);
 
   if (loginThrottle.isBlocked(normalizedEmail)) {
@@ -56,12 +73,31 @@ export const loginUser = async ({ email, password }) => {
   if (!user) {
     await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
     loginThrottle.recordFailure(normalizedEmail);
+    // Record failure without any email or user identifier so account existence is never leaked
+    await recordAudit({
+      req,
+      actor: null,
+      action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+      entityType: 'Auth',
+      entityId: null,
+      outcome: AUDIT_OUTCOMES.FAILURE,
+      metadata: {},
+    });
     throw ApiError.unauthorized('Invalid email or password');
   }
 
   const isPasswordValid = await user.comparePassword(password);
   if (!isPasswordValid) {
     loginThrottle.recordFailure(normalizedEmail);
+    await recordAudit({
+      req,
+      actor: null,
+      action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+      entityType: 'Auth',
+      entityId: null,
+      outcome: AUDIT_OUTCOMES.FAILURE,
+      metadata: {},
+    });
     throw ApiError.unauthorized('Invalid email or password');
   }
 
@@ -74,7 +110,6 @@ export const loginUser = async ({ email, password }) => {
   loginThrottle.reset(normalizedEmail);
 
   const loginTime = new Date();
-  // Fire-and-forget update safely wrapped so logging login timestamp can never break authentication
   try {
     await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: loginTime } });
     user.lastLoginAt = loginTime;
@@ -82,11 +117,27 @@ export const loginUser = async ({ email, password }) => {
     // Best-effort only
   }
 
+  const roleMap = await ensureRoleCache();
+  const { roles, role, permissions } = resolveUserAccess(user, roleMap);
   const token = signToken(user._id);
-  const safeUser = user.toJSON();
+  const safeUser = {
+    ...user.toJSON(),
+    roles,
+    role,
+  };
+
+  await recordAudit({
+    req,
+    actor: user,
+    action: AUDIT_ACTIONS.AUTH_LOGIN,
+    entityType: 'User',
+    entityId: user._id,
+    metadata: { roles },
+  });
+
   return {
     user: safeUser,
-    permissions: getPermissionsForRole(safeUser.role),
+    permissions,
     token,
   };
 };
@@ -99,5 +150,11 @@ export const getCurrentUser = async (userId) => {
   if (!user || !user.isActive) {
     throw ApiError.unauthorized('Authentication required');
   }
-  return user.toJSON();
+  const roleMap = await ensureRoleCache();
+  const { roles, role } = resolveUserAccess(user, roleMap);
+  return {
+    ...user.toJSON(),
+    roles,
+    role,
+  };
 };

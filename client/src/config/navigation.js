@@ -1,8 +1,10 @@
 import {
   Clock,
+  FileSearch,
   LayoutDashboard,
   Megaphone,
   Settings,
+  ShieldCheck,
   User,
   Users,
 } from 'lucide-react';
@@ -11,7 +13,6 @@ import { getDashboardPath } from '../utils/roleRedirect.js';
 
 /**
  * Config-driven dashboard sidebar navigation.
- * Adding a new module requires adding one entry here.
  * Guards here are UI convenience only — the server enforces real permissions.
  */
 export const DASHBOARD_NAVIGATION = Object.freeze([
@@ -19,7 +20,7 @@ export const DASHBOARD_NAVIGATION = Object.freeze([
     key: 'overview',
     label: 'Overview',
     path: null,
-    resolvePath: (user) => getDashboardPath(user?.role),
+    resolvePath: (user) => getDashboardPath(user),
     icon: LayoutDashboard,
     requiredRoles: ROLE_VALUES,
     end: true,
@@ -29,21 +30,35 @@ export const DASHBOARD_NAVIGATION = Object.freeze([
     label: 'Prayer Times',
     path: '/dashboard/prayer-times',
     icon: Clock,
-    requiredPermission: PERMISSIONS.PRAYER_UPDATE,
+    requiredPermission: PERMISSIONS.PRAYERS_UPDATE,
   },
   {
     key: 'announcements',
     label: 'Announcements',
     path: '/dashboard/announcements',
     icon: Megaphone,
-    requiredPermission: PERMISSIONS.ANNOUNCEMENT_CREATE,
+    requiredPermission: PERMISSIONS.ANNOUNCEMENTS_CREATE,
   },
   {
     key: 'users',
     label: 'Users',
     path: '/dashboard/admin/users',
     icon: Users,
-    requiredPermission: PERMISSIONS.USERS_VIEW,
+    requiredPermission: PERMISSIONS.USERS_READ,
+  },
+  {
+    key: 'roles',
+    label: 'Roles',
+    path: '/dashboard/admin/roles',
+    icon: ShieldCheck,
+    requiredPermission: PERMISSIONS.ROLES_READ,
+  },
+  {
+    key: 'audit-logs',
+    label: 'Audit Log',
+    path: '/dashboard/audit-logs',
+    icon: FileSearch,
+    requiredPermission: PERMISSIONS.AUDIT_LOGS_READ,
   },
   {
     key: 'settings',

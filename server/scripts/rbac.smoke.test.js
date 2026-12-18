@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import { getPermissionsForRole } from '../src/config/permissions.js';
+import { SYSTEM_ROLE_MAP } from '../src/config/rbac.catalog.js';
+import { getPermissionsForRoles } from '../src/lib/access.js';
 import { ROLES } from '../src/config/constants.js';
 
 /**
@@ -203,15 +204,24 @@ const main = async () => {
     const meMember = await requestJson('/auth/me', { cookie: cookieB });
 
     assert(
-      sameElements(meAdmin.data.data?.permissions, getPermissionsForRole(ROLES.ADMIN)),
+      sameElements(
+        meAdmin.data.data?.permissions,
+        getPermissionsForRoles([ROLES.ADMIN, ROLES.MEMBER], SYSTEM_ROLE_MAP)
+      ),
       'ADMIN permissions mismatch'
     );
     assert(
-      sameElements(meImam.data.data?.permissions, getPermissionsForRole(ROLES.IMAM)),
+      sameElements(
+        meImam.data.data?.permissions,
+        getPermissionsForRoles([ROLES.IMAM, ROLES.MEMBER], SYSTEM_ROLE_MAP)
+      ),
       'IMAM permissions mismatch'
     );
     assert(
-      sameElements(meMember.data.data?.permissions, getPermissionsForRole(ROLES.MEMBER)),
+      sameElements(
+        meMember.data.data?.permissions,
+        getPermissionsForRoles([ROLES.MEMBER], SYSTEM_ROLE_MAP)
+      ),
       'MEMBER permissions mismatch'
     );
   });
@@ -232,7 +242,10 @@ const main = async () => {
 
       assert(meAfter.data.data?.user?.role === ROLES.IMAM, 'Expected immediate IMAM role');
       assert(
-        sameElements(meAfter.data.data?.permissions, getPermissionsForRole(ROLES.IMAM)),
+        sameElements(
+          meAfter.data.data?.permissions,
+          getPermissionsForRoles([ROLES.IMAM, ROLES.MEMBER], SYSTEM_ROLE_MAP)
+        ),
         'Expected immediate IMAM permissions'
       );
       assert(imamProbe.status === 200, `Expected 200 after promotion, got ${imamProbe.status}`);

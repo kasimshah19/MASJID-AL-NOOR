@@ -60,6 +60,13 @@ describe('env.parseEnvConfig production guards & cookie options', () => {
     const noCookieMode = { ...BASE_PROD_ENV };
     delete noCookieMode.COOKIE_MODE;
     assert.equal(parseEnvConfig(noCookieMode).ok, false);
+
+    const badStorage = parseEnvConfig({
+      ...BASE_PROD_ENV,
+      STORAGE_PROVIDER: 'memory',
+    });
+    assert.equal(badStorage.ok, false);
+    assert.match(badStorage.issues, /STORAGE_PROVIDER/);
   });
 
   it('builds cookie options accurately for proxy, cross-site, and development modes', () => {

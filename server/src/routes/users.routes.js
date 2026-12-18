@@ -11,6 +11,7 @@ import {
   createUserSchema,
   listUsersQuerySchema,
   updateRoleSchema,
+  updateRolesSchema,
   updateStatusSchema,
   updateUserDetailsSchema,
   userIdParamsSchema,
@@ -23,6 +24,7 @@ import {
   patchUserDetails,
   resetUserPassword,
   updateUserRole,
+  updateUserRoles,
   updateUserStatus,
 } from '../controllers/users.controller.js';
 
@@ -33,24 +35,24 @@ router.use(protect, requirePasswordChangeResolved);
 
 router.get(
   '/',
-  requirePermission(PERMISSIONS.USERS_VIEW),
+  requirePermission(PERMISSIONS.USERS_READ),
   validate({ query: listUsersQuerySchema }),
   getUsers
 );
 
-router.get('/stats', requirePermission(PERMISSIONS.USERS_VIEW), getUserStats);
+router.get('/stats', requirePermission(PERMISSIONS.USERS_READ), getUserStats);
 
 router.post(
   '/',
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.USERS_MANAGE, PERMISSIONS.ROLES_ASSIGN),
+  requirePermission(PERMISSIONS.USERS_CREATE, PERMISSIONS.USERS_ASSIGN_ROLES),
   validate({ body: createUserSchema }),
   createUser
 );
 
 router.get(
   '/:id',
-  requirePermission(PERMISSIONS.USERS_VIEW),
+  requirePermission(PERMISSIONS.USERS_READ),
   validate({ params: userIdParamsSchema }),
   getUserById
 );
@@ -58,15 +60,24 @@ router.get(
 router.patch(
   '/:id',
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.USERS_MANAGE),
+  requirePermission(PERMISSIONS.USERS_UPDATE),
   validate({ params: userIdParamsSchema, body: updateUserDetailsSchema }),
   patchUserDetails
 );
 
+router.put(
+  '/:id/roles',
+  authenticatedWriteLimiter,
+  requirePermission(PERMISSIONS.USERS_ASSIGN_ROLES),
+  validate({ params: userIdParamsSchema, body: updateRolesSchema }),
+  updateUserRoles
+);
+
+// @deprecated Legacy single-role assignment endpoint retained for backward compatibility; use PUT /:id/roles
 router.patch(
   '/:id/role',
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.ROLES_ASSIGN),
+  requirePermission(PERMISSIONS.USERS_ASSIGN_ROLES),
   validate({ params: userIdParamsSchema, body: updateRoleSchema }),
   updateUserRole
 );
@@ -74,7 +85,7 @@ router.patch(
 router.patch(
   '/:id/status',
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.USERS_MANAGE),
+  requirePermission(PERMISSIONS.USERS_DEACTIVATE),
   validate({ params: userIdParamsSchema, body: updateStatusSchema }),
   updateUserStatus
 );
@@ -82,7 +93,7 @@ router.patch(
 router.post(
   '/:id/reset-password',
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.USERS_MANAGE),
+  requirePermission(PERMISSIONS.USERS_RESET_PASSWORD),
   validate({ params: userIdParamsSchema }),
   resetUserPassword
 );

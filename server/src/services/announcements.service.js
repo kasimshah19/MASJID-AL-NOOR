@@ -1,17 +1,20 @@
 import env from '../config/env.js';
-import { ANNOUNCEMENT_CATEGORIES_MAP } from '../config/constants.js';
-import { PERMISSIONS, hasPermission } from '../config/permissions.js';
+import {
+  ANNOUNCEMENT_CATEGORIES_MAP,
+  AUDIT_ACTIONS,
+} from '../config/constants.js';
+import { PERMISSIONS } from '../config/permissions.js';
+import { canAccess } from '../lib/access.js';
 import Announcement from '../models/Announcement.js';
 import ApiError from '../utils/ApiError.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 import { getStartOfTodayInTimeZone } from '../utils/prayerSchedule.js';
+import { recordAudit } from './audit.service.js';
 
 /**
  * Plain-text content safety policy:
  * Announcement title and content are stored and returned verbatim as plain text.
- * We intentionally do not strip or HTML-encode characters on write (which would
- * corrupt legitimate text like "5 < 10" or quotes); instead, all frontend UIs
- * must render fields purely as React text nodes and never use dangerouslySetInnerHTML.
+ * Frontends render fields strictly as text nodes and never use dangerouslySetInnerHTML.
  */
 
 const normalizeEventDateTimestamp = (value) => {
@@ -21,8 +24,19 @@ const normalizeEventDateTimestamp = (value) => {
 };
 
 /**
- * List announcements with optional filters, search, and server-side ownership filter.
- * Populates author with `name` only (never exposing email, role, or phone).
+ * Resource loader for `requireAccess` middleware on announcement mutations.
+ */
+export const loadActiveAnnouncement = async (id) => {
+  const announcement = await Announcement.findById(id);
+  if (!announcement) {
+    throw ApiError.notFound('Announcement not found');
+  }
+  return announcement;
+};
+
+/**
+ * List active (non-deleted) announcements with optional filters, search, and ?mine=true.
+ * Populates author with `name` only (never exposing email, roles, or phone).
  */
 export const listAnnouncements = async (
   { page, limit, category, search, upcoming, mine, sort },
@@ -90,7 +104,37 @@ export const listAnnouncements = async (
 };
 
 /**
- * Fetch a single announcement by ID, populating author name only.
+ * List soft-deleted announcements for moderation trash recovery.
+ */
+export const listDeletedAnnouncements = async ({ page = 1, limit = 20 } = {}) => {
+  const skip = (page - 1) * limit;
+
+  const [items, total] = await Promise.all([
+    Announcement.find({})
+      .onlyDeleted()
+      .sort({ deletedAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .select('-__v')
+      .populate('author', 'name')
+      .populate('deletedBy', 'name')
+      .lean(),
+    Announcement.countDocuments({}).onlyDeleted(),
+  ]);
+
+  return {
+    items,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+/**
+ * Fetch a single active announcement by ID, populating author name only.
  */
 export const findAnnouncementById = async (id) => {
   const announcement = await Announcement.findById(id)
@@ -108,7 +152,7 @@ export const findAnnouncementById = async (id) => {
 /**
  * Create an announcement with author forced to the authenticated actor.
  */
-export const createAnnouncement = async (payload, actor) => {
+export const createAnnouncement = async (payload, actor, req = null) => {
   const actorId = actor?._id || actor?.id;
   const doc = await Announcement.create({
     title: payload.title,
@@ -123,60 +167,78 @@ export const createAnnouncement = async (payload, actor) => {
 
   await doc.populate('author', 'name');
 
-  console.info(`[AUDIT] ${actorId} created announcement ${doc._id}`);
+  await recordAudit({
+    req,
+    actor,
+    action: AUDIT_ACTIONS.ANNOUNCEMENTS_CREATED,
+    entityType: 'Announcement',
+    entityId: doc._id,
+    metadata: { category: doc.category, isPinned: doc.isPinned },
+  });
 
   return doc.toJSON();
 };
 
 /**
- * Update an announcement while enforcing ownership for non-ADMIN editors.
+ * Update an active announcement using the unified `canAccess` policy helper.
  * `author` and `createdAt` can never change; skips write and audit when unchanged.
  */
-export const updateAnnouncement = async (id, payload, actor) => {
-  const announcement = await Announcement.findById(id);
-  if (!announcement) {
-    throw ApiError.notFound('Announcement not found');
+export const updateAnnouncement = async (
+  id,
+  payload,
+  actor,
+  req = null,
+  preloadedDoc = null
+) => {
+  const announcement = preloadedDoc || (await loadActiveAnnouncement(id));
+
+  if (
+    !canAccess(
+      actor,
+      {
+        any: PERMISSIONS.ANNOUNCEMENTS_UPDATE_ANY,
+        own: PERMISSIONS.ANNOUNCEMENTS_UPDATE_OWN,
+      },
+      announcement,
+      'announcement'
+    )
+  ) {
+    throw ApiError.forbidden('You do not have permission to perform this action');
   }
 
-  const actorId = actor?._id || actor?.id;
-  const canEditAny = hasPermission(actor?.role, PERMISSIONS.ANNOUNCEMENT_EDIT_ANY);
-
-  if (!canEditAny && String(announcement.author) !== String(actorId)) {
-    throw ApiError.forbidden('You can only edit your own announcements');
-  }
-
-  let hasChanges = false;
+  const changedFields = [];
 
   if (payload.title !== undefined && payload.title !== announcement.title) {
     announcement.title = payload.title;
-    hasChanges = true;
+    changedFields.push('title');
   }
 
   if (payload.content !== undefined && payload.content !== announcement.content) {
     announcement.content = payload.content;
-    hasChanges = true;
+    changedFields.push('content');
   }
 
   if (payload.category !== undefined && payload.category !== announcement.category) {
     announcement.category = payload.category;
-    hasChanges = true;
+    changedFields.push('category');
   }
 
   if (payload.isPinned !== undefined && payload.isPinned !== announcement.isPinned) {
     announcement.isPinned = payload.isPinned;
-    hasChanges = true;
+    changedFields.push('isPinned');
   }
 
   if (payload.eventDate !== undefined) {
     const currentTs = normalizeEventDateTimestamp(announcement.eventDate);
     const nextTs = normalizeEventDateTimestamp(payload.eventDate);
     if (currentTs !== nextTs) {
-      announcement.eventDate = payload.eventDate === null ? undefined : payload.eventDate;
-      hasChanges = true;
+      announcement.eventDate =
+        payload.eventDate === null ? undefined : payload.eventDate;
+      changedFields.push('eventDate');
     }
   }
 
-  if (!hasChanges) {
+  if (changedFields.length === 0) {
     await announcement.populate('author', 'name');
     return announcement.toJSON();
   }
@@ -184,28 +246,68 @@ export const updateAnnouncement = async (id, payload, actor) => {
   await announcement.save();
   await announcement.populate('author', 'name');
 
-  console.info(`[AUDIT] ${actorId} updated announcement ${announcement._id}`);
+  await recordAudit({
+    req,
+    actor,
+    action: AUDIT_ACTIONS.ANNOUNCEMENTS_UPDATED,
+    entityType: 'Announcement',
+    entityId: announcement._id,
+    metadata: { changedFields },
+  });
 
   return announcement.toJSON();
 };
 
 /**
- * Hard-delete an announcement (ADMIN permission enforced at route middleware).
+ * Soft-delete an announcement (sets deletedAt + deletedBy; recoverable from trash).
  */
-export const deleteAnnouncement = async (id, actor) => {
+export const deleteAnnouncement = async (id, actor, req = null) => {
   const announcement = await Announcement.findById(id);
   if (!announcement) {
     throw ApiError.notFound('Announcement not found');
   }
 
-  const actorId = actor?._id || actor?.id;
-  const authorId = announcement.author;
+  const actorId = actor?._id || actor?.id || null;
+  const authorId = announcement.author ? String(announcement.author) : null;
 
-  await announcement.deleteOne();
+  await announcement.softDelete(actorId);
 
-  console.info(
-    `[AUDIT] ${actorId} deleted announcement ${announcement._id} (author ${authorId})`
-  );
+  await recordAudit({
+    req,
+    actor,
+    action: AUDIT_ACTIONS.ANNOUNCEMENTS_DELETED,
+    entityType: 'Announcement',
+    entityId: announcement._id,
+    metadata: { authorId },
+  });
 
   return { id: String(announcement._id) };
+};
+
+/**
+ * Restore a soft-deleted announcement back into public and dashboard listings.
+ */
+export const restoreAnnouncement = async (id, actor, req = null) => {
+  const announcement = await Announcement.findOne({ _id: id }).onlyDeleted();
+  if (!announcement) {
+    throw ApiError.notFound('Deleted announcement not found');
+  }
+
+  await announcement.restore();
+  await announcement.populate('author', 'name');
+
+  await recordAudit({
+    req,
+    actor,
+    action: AUDIT_ACTIONS.ANNOUNCEMENTS_RESTORED,
+    entityType: 'Announcement',
+    entityId: announcement._id,
+    metadata: {
+      authorId: announcement.author?._id
+        ? String(announcement.author._id)
+        : null,
+    },
+  });
+
+  return announcement.toJSON();
 };

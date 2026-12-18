@@ -18,23 +18,29 @@ import PageHeader from '../ui/PageHeader.jsx';
 import Card from '../ui/Card.jsx';
 import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
-import RoleBadge from '../ui/RoleBadge.jsx';
+import RoleBadges from '../ui/RoleBadges.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import ErrorMessage from '../ui/ErrorMessage.jsx';
 
 const PERMISSION_LABELS = {
   [PERMISSIONS.DASHBOARD_VIEW]: 'Access your personal dashboard',
-  [PERMISSIONS.PROFILE_EDIT_OWN]: 'Manage your own profile details (Phase 8)',
-  [PERMISSIONS.PRAYER_VIEW]: 'View daily prayer and Jumuah schedules',
-  [PERMISSIONS.PRAYER_UPDATE]: 'Update Azaan and Jamaat timings',
-  [PERMISSIONS.ANNOUNCEMENT_CREATE]: 'Publish community announcements',
-  [PERMISSIONS.ANNOUNCEMENT_EDIT_OWN]: 'Edit your own announcements',
-  [PERMISSIONS.ANNOUNCEMENT_EDIT_ANY]: 'Edit any community announcement',
-  [PERMISSIONS.ANNOUNCEMENT_DELETE_ANY]: 'Moderate or delete any announcement',
-  [PERMISSIONS.USERS_VIEW]: 'View registered community accounts',
-  [PERMISSIONS.USERS_MANAGE]: 'Activate or deactivate user accounts',
-  [PERMISSIONS.ROLES_ASSIGN]: 'Assign roles to users',
+  [PERMISSIONS.PROFILE_UPDATE_OWN]: 'Manage your own profile details',
+  [PERMISSIONS.PRAYERS_READ]: 'View daily prayer and Jumuah schedules',
+  [PERMISSIONS.PRAYERS_UPDATE]: 'Update Azaan and Jamaat timings',
+  [PERMISSIONS.ANNOUNCEMENTS_CREATE]: 'Publish community announcements',
+  [PERMISSIONS.ANNOUNCEMENTS_UPDATE_OWN]: 'Edit your own announcements',
+  [PERMISSIONS.ANNOUNCEMENTS_UPDATE_ANY]: 'Edit any community announcement',
+  [PERMISSIONS.ANNOUNCEMENTS_DELETE_ANY]: 'Move any announcement to Deleted',
+  [PERMISSIONS.ANNOUNCEMENTS_RESTORE]: 'View Deleted tab and restore announcements',
+  [PERMISSIONS.USERS_READ]: 'View registered community accounts',
+  [PERMISSIONS.USERS_CREATE]: 'Create new user accounts',
+  [PERMISSIONS.USERS_UPDATE]: 'Edit user account details',
+  [PERMISSIONS.USERS_DEACTIVATE]: 'Activate or deactivate user accounts',
+  [PERMISSIONS.USERS_RESET_PASSWORD]: 'Reset user passwords',
+  [PERMISSIONS.USERS_ASSIGN_ROLES]: 'Assign multi-role sets to users',
+  [PERMISSIONS.ROLES_READ]: 'View role catalog and permissions matrix',
   [PERMISSIONS.SETTINGS_MANAGE]: 'Configure masjid info, contact links, and images',
+  [PERMISSIONS.AUDIT_LOGS_READ]: 'Inspect immutable system audit logs',
 };
 
 const AdminStatsCards = () => {
@@ -92,7 +98,7 @@ const TodaysPrayerCard = () => {
           <Button to="/prayer-times" variant="outline" size="sm">
             Public Schedule
           </Button>
-          <Can permission={PERMISSIONS.PRAYER_UPDATE}>
+          <Can permission={PERMISSIONS.PRAYERS_UPDATE}>
             <Button to="/dashboard/prayer-times" size="sm">
               Edit timings
             </Button>
@@ -252,9 +258,9 @@ const RecentAnnouncementsCard = ({ canCreate }) => {
 const DashboardPlaceholder = ({ title }) => {
   useDocumentTitle(title);
   const { user, permissions, hasPermission, logout } = useAuth();
-  const canViewUsers = hasPermission(PERMISSIONS.USERS_VIEW);
-  const canViewPrayers = hasPermission(PERMISSIONS.PRAYER_VIEW);
-  const canCreateAnnouncements = hasPermission(PERMISSIONS.ANNOUNCEMENT_CREATE);
+  const canViewUsers = hasPermission(PERMISSIONS.USERS_READ);
+  const canViewPrayers = hasPermission(PERMISSIONS.PRAYERS_READ);
+  const canCreateAnnouncements = hasPermission(PERMISSIONS.ANNOUNCEMENTS_CREATE);
 
   return (
     <div className="space-y-6">
@@ -263,7 +269,7 @@ const DashboardPlaceholder = ({ title }) => {
         description={`${title} • ${user?.email || ''}`}
         actions={
           <>
-            <RoleBadge role={user?.role} />
+            <RoleBadges user={user} />
             <Button variant="outline" size="sm" onClick={logout}>
               Logout
             </Button>

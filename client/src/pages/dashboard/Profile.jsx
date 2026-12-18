@@ -16,7 +16,7 @@ import { getDashboardPath } from '../../utils/roleRedirect.js';
 import { formatDate, formatDateTime } from '../../utils/formatDate.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
-import RoleBadge from '../../components/ui/RoleBadge.jsx';
+import RoleBadges from '../../components/ui/RoleBadges.jsx';
 import FormField from '../../components/ui/FormField.jsx';
 import Input from '../../components/ui/Input.jsx';
 import PasswordInput from '../../components/ui/PasswordInput.jsx';
@@ -213,7 +213,7 @@ const Profile = () => {
           tone: 'success',
           message: 'Password updated successfully.',
         });
-        navigate(getDashboardPath(updatedUser?.role || user?.role), {
+        navigate(getDashboardPath(updatedUser || user), {
           replace: true,
         });
         return;
@@ -285,7 +285,7 @@ const Profile = () => {
                   Read-only account identity and activity timestamps.
                 </p>
               </div>
-              <RoleBadge role={accountUser?.role} />
+              <RoleBadges user={accountUser} />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

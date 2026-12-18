@@ -13,6 +13,14 @@ export const list = async (params = {}, { signal } = {}) => {
   return data;
 };
 
+export const listTrash = async (params = {}, { signal } = {}) => {
+  const { data } = await api.get('/announcements/trash', {
+    params: cleanQueryParams(params),
+    signal,
+  });
+  return data;
+};
+
 export const getById = async (id, { signal } = {}) => {
   const { data } = await api.get(`/announcements/${id}`, { signal });
   return data.data;
@@ -31,6 +39,11 @@ export const update = async (id, payload) => {
 export const remove = async (id) => {
   const { data } = await api.delete(`/announcements/${id}`);
   return data;
+};
+
+export const restore = async (id) => {
+  const { data } = await api.post(`/announcements/${id}/restore`);
+  return data.data;
 };
 
 // Named aliases kept for Phase 1-5 callers

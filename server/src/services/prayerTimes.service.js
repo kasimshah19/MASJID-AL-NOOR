@@ -1,7 +1,9 @@
 import env from '../config/env.js';
+import { AUDIT_ACTIONS } from '../config/constants.js';
 import PrayerTime from '../models/PrayerTime.js';
 import ApiError from '../utils/ApiError.js';
 import { getNextPrayer, getTodayInfo } from '../utils/prayerSchedule.js';
+import { recordAudit } from './audit.service.js';
 
 const formatPublicPrayer = (doc) => ({
   _id: doc._id,
@@ -56,7 +58,8 @@ export const getAllPrayerTimes = async () => {
 export const updateOnePrayer = async (
   name,
   { azaanTime, jamaatTime },
-  actorId
+  actor,
+  req = null
 ) => {
   const prayer = await PrayerTime.findOne({ name });
   if (!prayer) {
@@ -68,15 +71,21 @@ export const updateOnePrayer = async (
     return prayer.toJSON();
   }
 
+  const actorId = actor?._id || actor?.id || actor;
   prayer.azaanTime = azaanTime;
   prayer.jamaatTime = jamaatTime;
   prayer.updatedBy = actorId;
   await prayer.save();
   await prayer.populate('updatedBy', 'name');
 
-  if (!env.isTest) {
-    console.info(`[AUDIT] ${actorId} updated prayer times: ${name}`);
-  }
+  await recordAudit({
+    req,
+    actor: typeof actor === 'object' ? actor : null,
+    action: AUDIT_ACTIONS.PRAYERS_UPDATED,
+    entityType: 'PrayerTime',
+    entityId: prayer._id,
+    metadata: { updatedPrayers: [name] },
+  });
 
   return prayer.toJSON();
 };
@@ -85,7 +94,7 @@ export const updateOnePrayer = async (
  * Update all 6 prayer times using a single bulkWrite for all-or-nothing validation & persistence.
  * Concurrency policy: last write wins.
  */
-export const updateAllPrayers = async (prayersPayload, actorId) => {
+export const updateAllPrayers = async (prayersPayload, actor, req = null) => {
   const existingDocs = await PrayerTime.find().sort({ order: 1 }).lean();
   const existingByName = new Map(existingDocs.map((d) => [d.name, d]));
 
@@ -107,6 +116,8 @@ export const updateAllPrayers = async (prayersPayload, actorId) => {
     return getAllPrayerTimes();
   }
 
+  const actorId = actor?._id || actor?.id || actor;
+
   await PrayerTime.bulkWrite(
     changedItems.map((item) => ({
       updateOne: {
@@ -122,10 +133,14 @@ export const updateAllPrayers = async (prayersPayload, actorId) => {
     }))
   );
 
-  if (!env.isTest) {
-    const changedNames = changedItems.map((item) => item.name).join(', ');
-    console.info(`[AUDIT] ${actorId} updated prayer times: ${changedNames}`);
-  }
+  await recordAudit({
+    req,
+    actor: typeof actor === 'object' ? actor : null,
+    action: AUDIT_ACTIONS.PRAYERS_UPDATED,
+    entityType: 'PrayerTime',
+    entityId: null,
+    metadata: { updatedPrayers: changedItems.map((item) => item.name) },
+  });
 
   return getAllPrayerTimes();
 };

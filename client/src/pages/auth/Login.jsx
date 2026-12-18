@@ -50,7 +50,7 @@ const Login = () => {
         navigate('/dashboard/profile?force=1', { replace: true });
         return;
       }
-      const fallback = getDashboardPath(user?.role);
+      const fallback = getDashboardPath(user);
       const target = getSafeRedirect(rawFrom, fallback);
       navigate(target, { replace: true });
     } catch (err) {

@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { ROLES, ROLE_VALUES } from '../config/constants.js';
+import { SYSTEM_ROLE_MAP } from '../config/rbac.catalog.js';
+import { getPrimaryRole, normalizeRoleKeys } from '../lib/access.js';
 
 const BCRYPT_COST = 12;
 
@@ -27,6 +29,21 @@ const userSchema = new mongoose.Schema(
       minlength: [8, 'Password must be at least 8 characters'],
       select: false,
     },
+    roles: {
+      type: [String],
+      // Omit default so pre-migration docs without `roles` hydrate with undefined rather than dropping legacy `role`
+      validate: {
+        validator(values) {
+          return (
+            Array.isArray(values) &&
+            values.length >= 1 &&
+            values.every((r) => ROLE_VALUES.includes(r))
+          );
+        },
+        message: 'User contains one or more invalid role keys',
+      },
+    },
+    // @deprecated Legacy single-role mirror computed from `roles[]`; removal planned for Phase 24.
     role: {
       type: String,
       enum: ROLE_VALUES,
@@ -64,9 +81,35 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+userSchema.index({ roles: 1 });
 userSchema.index({ role: 1 });
 
+userSchema.pre('validate', function () {
+  const source =
+    Array.isArray(this.roles) && this.roles.length > 0
+      ? this.roles
+      : [this.role || ROLES.MEMBER];
+
+  const normalized = normalizeRoleKeys(source);
+  if (!normalized.includes(ROLES.MEMBER)) {
+    normalized.push(ROLES.MEMBER);
+  }
+
+  // Sort roles deterministically by catalog priority so primary role is first
+  normalized.sort((a, b) => {
+    const pA = SYSTEM_ROLE_MAP.get(a)?.priority ?? Number.MAX_SAFE_INTEGER;
+    const pB = SYSTEM_ROLE_MAP.get(b)?.priority ?? Number.MAX_SAFE_INTEGER;
+    return pA !== pB ? pA - pB : a.localeCompare(b);
+  });
+
+  this.roles = normalized;
+  this.role = getPrimaryRole(this.roles, SYSTEM_ROLE_MAP) || ROLES.MEMBER;
+});
+
 userSchema.pre('save', async function () {
+  // Always keep legacy `role` synced to the highest-priority role in `roles[]`
+  this.role = getPrimaryRole(this.roles, SYSTEM_ROLE_MAP) || ROLES.MEMBER;
+
   if (!this.isModified('password')) return;
   const wasNew = this.isNew;
   this.password = await bcrypt.hash(this.password, BCRYPT_COST);

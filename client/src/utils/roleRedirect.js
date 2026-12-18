@@ -1,17 +1,21 @@
-import { ROLES } from '../config/permissions.js';
+import { ROLES, extractUserRoles } from '../config/permissions.js';
 
 /**
- * Map a user role to its corresponding dashboard route.
- * Unknown or missing roles safely fall back to the Member dashboard.
+ * Map a user object, role array, or single role string to its highest-priority dashboard route.
+ * Priority: ADMIN -> /dashboard/admin, IMAM -> /dashboard/imam, all other roles -> /dashboard/member.
+ * Note: Skeleton roles (COMMITTEE, TREASURER, AUDITOR, TEACHER, VOLUNTEER, PARENT) use
+ * the Member dashboard overview until their dedicated phase modules are added.
  */
-export const getDashboardPath = (role) => {
-  switch (role) {
-    case ROLES.ADMIN:
-      return '/dashboard/admin';
-    case ROLES.IMAM:
-      return '/dashboard/imam';
-    case ROLES.MEMBER:
-    default:
-      return '/dashboard/member';
+export const getDashboardPath = (userOrRoles) => {
+  const roles = extractUserRoles(userOrRoles);
+
+  if (roles.includes(ROLES.ADMIN)) {
+    return '/dashboard/admin';
   }
+
+  if (roles.includes(ROLES.IMAM)) {
+    return '/dashboard/imam';
+  }
+
+  return '/dashboard/member';
 };

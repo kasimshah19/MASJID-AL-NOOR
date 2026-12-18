@@ -1,4 +1,7 @@
 import 'dotenv/config';
+import mongoose from 'mongoose';
+import connectDB, { closeDB } from '../src/config/db.js';
+import Announcement from '../src/models/Announcement.js';
 import { ROLES } from '../src/config/constants.js';
 
 /**
@@ -486,17 +489,17 @@ const main = async () => {
     );
   } finally {
     if (adminCookie) {
-      for (const id of createdIds) {
+      // Purge soft-deleted / active smoke-test announcements directly so Trash stays clean
+      if (createdIds.length > 0) {
         try {
-          const delRes = await requestJson(`/announcements/${id}`, {
-            method: 'DELETE',
-            cookie: adminCookie,
-          });
-          if (delRes.status !== 200 && delRes.status !== 404) {
-            console.warn(`Cleanup delete warning for ${id}: HTTP ${delRes.status}`);
-          }
+          await connectDB();
+          await Announcement.hardDeleteByIds(
+            createdIds.map((id) => new mongoose.Types.ObjectId(id))
+          );
         } catch {
           // Ignore network errors during best-effort cleanup
+        } finally {
+          await closeDB().catch(() => {});
         }
       }
 

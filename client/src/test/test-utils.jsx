@@ -2,23 +2,44 @@ import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 import AuthContext from '../context/authContext.js';
-import { PERMISSIONS, ROLES } from '../config/permissions.js';
+import { PERMISSIONS, ROLES, extractUserRoles } from '../config/permissions.js';
+
+const MEMBER_PERMS = [
+  PERMISSIONS.DASHBOARD_VIEW,
+  PERMISSIONS.PROFILE_UPDATE_OWN,
+  PERMISSIONS.PRAYERS_READ,
+];
 
 const DEFAULT_ROLE_PERMISSIONS = {
   [ROLES.ADMIN]: Object.values(PERMISSIONS),
   [ROLES.IMAM]: [
-    PERMISSIONS.DASHBOARD_VIEW,
-    PERMISSIONS.PROFILE_EDIT_OWN,
-    PERMISSIONS.PRAYER_VIEW,
-    PERMISSIONS.PRAYER_UPDATE,
-    PERMISSIONS.ANNOUNCEMENT_CREATE,
-    PERMISSIONS.ANNOUNCEMENT_EDIT_OWN,
+    ...MEMBER_PERMS,
+    PERMISSIONS.PRAYERS_UPDATE,
+    PERMISSIONS.ANNOUNCEMENTS_CREATE,
+    PERMISSIONS.ANNOUNCEMENTS_UPDATE_OWN,
   ],
-  [ROLES.MEMBER]: [
-    PERMISSIONS.DASHBOARD_VIEW,
-    PERMISSIONS.PROFILE_EDIT_OWN,
-    PERMISSIONS.PRAYER_VIEW,
+  [ROLES.COMMITTEE]: [
+    ...MEMBER_PERMS,
+    PERMISSIONS.ANNOUNCEMENTS_CREATE,
+    PERMISSIONS.ANNOUNCEMENTS_UPDATE_OWN,
   ],
+  [ROLES.AUDITOR]: [...MEMBER_PERMS, PERMISSIONS.AUDIT_LOGS_READ],
+  [ROLES.TREASURER]: MEMBER_PERMS,
+  [ROLES.TEACHER]: MEMBER_PERMS,
+  [ROLES.VOLUNTEER]: MEMBER_PERMS,
+  [ROLES.PARENT]: MEMBER_PERMS,
+  [ROLES.MEMBER]: MEMBER_PERMS,
+};
+
+const computeUnionForUser = (user) => {
+  const roles = extractUserRoles(user);
+  const set = new Set();
+  for (const r of roles) {
+    for (const perm of DEFAULT_ROLE_PERMISSIONS[r] || []) {
+      set.add(perm);
+    }
+  }
+  return [...set];
 };
 
 export const createMockAuthValue = ({
@@ -27,8 +48,8 @@ export const createMockAuthValue = ({
   loading = false,
   authOverrides = {},
 } = {}) => {
-  const effectivePermissions =
-    permissions ?? (user?.role ? DEFAULT_ROLE_PERMISSIONS[user.role] || [] : []);
+  const effectivePermissions = permissions ?? (user ? computeUnionForUser(user) : []);
+  const userRoles = extractUserRoles(user);
 
   return {
     user,
@@ -43,7 +64,13 @@ export const createMockAuthValue = ({
     refreshUser: vi.fn(),
     updateUserLocally: vi.fn(),
     hasPermission: (perm) => effectivePermissions.includes(perm),
-    hasRole: (...roles) => Boolean(user?.role && roles.includes(user.role)),
+    hasAnyPermission: (...perms) =>
+      perms.flat().some((p) => Boolean(p && effectivePermissions.includes(p))),
+    hasAllPermissions: (...perms) => {
+      const flat = perms.flat().filter(Boolean);
+      return flat.length > 0 && flat.every((p) => effectivePermissions.includes(p));
+    },
+    hasRole: (...roles) => roles.flat().some((r) => userRoles.includes(r)),
     ...authOverrides,
   };
 };

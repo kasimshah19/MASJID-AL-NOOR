@@ -39,12 +39,19 @@ describe('RoleRoute', () => {
     expect(screen.queryByText('Member Dashboard')).not.toBeInTheDocument();
   });
 
-  it('allows ADMIN on IMAM-or-ADMIN routes', () => {
+  it('allows multi-role user when ANY role or permission matches allowed list', () => {
     renderWithProviders(null, {
-      user: { _id: '1', name: 'Admin', role: ROLES.ADMIN },
+      user: { _id: '4', name: 'Multi', roles: [ROLES.AUDITOR, ROLES.IMAM, ROLES.MEMBER] },
       route: '/dashboard/imam',
       routes: (
-        <Route element={<RoleRoute allowedRoles={[ROLES.IMAM, ROLES.ADMIN]} />}>
+        <Route
+          element={
+            <RoleRoute
+              allowedRoles={[ROLES.IMAM, ROLES.ADMIN]}
+              allowedAnyPermissions={[PERMISSIONS.PRAYERS_UPDATE, PERMISSIONS.SETTINGS_MANAGE]}
+            />
+          }
+        >
           <Route path="/dashboard/imam" element={<div>Imam Panel</div>} />
         </Route>
       ),
@@ -53,13 +60,13 @@ describe('RoleRoute', () => {
     expect(screen.getByText('Imam Panel')).toBeInTheDocument();
   });
 
-  it('denies MEMBER and allows IMAM/ADMIN on PRAYER_UPDATE permission route', () => {
+  it('denies MEMBER and allows IMAM/ADMIN on PRAYERS_UPDATE permission route', () => {
     renderWithProviders(null, {
       user: { _id: '2', name: 'Member', role: ROLES.MEMBER },
-      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYER_VIEW],
+      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYERS_READ],
       route: '/dashboard/prayer-times',
       routes: (
-        <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.PRAYER_UPDATE]} />}>
+        <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.PRAYERS_UPDATE]} />}>
           <Route path="/dashboard/prayer-times" element={<div>Edit Prayer Times</div>} />
         </Route>
       ),
@@ -69,13 +76,13 @@ describe('RoleRoute', () => {
     expect(screen.queryByText('Edit Prayer Times')).not.toBeInTheDocument();
   });
 
-  it('allows IMAM on PRAYER_UPDATE permission route', () => {
+  it('allows IMAM on PRAYERS_UPDATE permission route', () => {
     renderWithProviders(null, {
       user: { _id: '3', name: 'Imam', role: ROLES.IMAM },
-      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYER_UPDATE],
+      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYERS_UPDATE],
       route: '/dashboard/prayer-times',
       routes: (
-        <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.PRAYER_UPDATE]} />}>
+        <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.PRAYERS_UPDATE]} />}>
           <Route path="/dashboard/prayer-times" element={<div>Edit Prayer Times</div>} />
         </Route>
       ),
@@ -100,7 +107,7 @@ describe('RoleRoute', () => {
 
     renderWithProviders(null, {
       user: { _id: '3', name: 'Imam', role: ROLES.IMAM },
-      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYER_UPDATE],
+      permissions: [PERMISSIONS.DASHBOARD_VIEW, PERMISSIONS.PRAYERS_UPDATE],
       route: '/dashboard/settings',
       routes: (
         <Route element={<RoleRoute allowedPermissions={[PERMISSIONS.SETTINGS_MANAGE]} />}>

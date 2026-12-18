@@ -1,7 +1,14 @@
 import { Router } from 'express';
 import { PERMISSIONS } from '../config/permissions.js';
-import { protect, requirePasswordChangeResolved, requirePermission } from '../middleware/auth.js';
-import { authenticatedWriteLimiter, publicReadLimiter } from '../middleware/rateLimiters.js';
+import {
+  protect,
+  requirePasswordChangeResolved,
+  requirePermission,
+} from '../middleware/auth.js';
+import {
+  authenticatedWriteLimiter,
+  publicReadLimiter,
+} from '../middleware/rateLimiters.js';
 import validate from '../middleware/validate.js';
 import {
   bulkUpdatePrayerTimesSchema,
@@ -24,7 +31,7 @@ router.put(
   protect,
   requirePasswordChangeResolved,
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.PRAYER_UPDATE),
+  requirePermission(PERMISSIONS.PRAYERS_UPDATE),
   validate({ body: bulkUpdatePrayerTimesSchema }),
   updateAllPrayerTimes
 );
@@ -34,7 +41,7 @@ router.patch(
   protect,
   requirePasswordChangeResolved,
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.PRAYER_UPDATE),
+  requirePermission(PERMISSIONS.PRAYERS_UPDATE),
   validate({ params: prayerNameParamSchema, body: updatePrayerTimeSchema }),
   updateSinglePrayerTime
 );

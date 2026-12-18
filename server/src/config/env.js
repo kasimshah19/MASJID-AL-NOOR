@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
-import { COOKIE_MODES } from './constants.js';
+import { COOKIE_MODES, STORAGE_PROVIDERS } from './constants.js';
 
 const PLACEHOLDER_SECRETS = new Set([
   'change_this_to_a_long_random_string',
@@ -33,6 +33,14 @@ const envSchema = z
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).optional(),
     ALLOW_INSECURE_LOCAL: z.enum(['true', 'false']).optional(),
     CONFIRM_RESET: z.string().trim().optional(),
+    CONFIRM_MIGRATE: z.string().trim().optional(),
+    STORAGE_PROVIDER: z
+      .enum([
+        STORAGE_PROVIDERS.CLOUDINARY,
+        STORAGE_PROVIDERS.MEMORY,
+        STORAGE_PROVIDERS.NONE,
+      ])
+      .optional(),
     TZ: z.string().trim().min(1).default('Asia/Kolkata'),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
     UPLOAD_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
@@ -87,6 +95,14 @@ const envSchema = z
           code: z.ZodIssueCode.custom,
           path: ['COOKIE_MODE'],
           message: 'COOKIE_MODE ("proxy" or "cross-site") must be explicitly set in production',
+        });
+      }
+
+      if (data.STORAGE_PROVIDER === STORAGE_PROVIDERS.MEMORY) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['STORAGE_PROVIDER'],
+          message: 'In production, STORAGE_PROVIDER="memory" is not allowed',
         });
       }
 
@@ -175,6 +191,14 @@ export const parseEnvConfig = (rawEnv) => {
     trustProxy: data.TRUST_PROXY ?? (isProd ? 1 : 0),
     allowInsecureLocal: data.ALLOW_INSECURE_LOCAL === 'true',
     confirmReset: data.CONFIRM_RESET === 'yes',
+    confirmMigrate: data.CONFIRM_MIGRATE === 'yes',
+    storageProvider:
+      data.STORAGE_PROVIDER ||
+      (data.CLOUDINARY_CLOUD_NAME &&
+      data.CLOUDINARY_API_KEY &&
+      data.CLOUDINARY_API_SECRET
+        ? STORAGE_PROVIDERS.CLOUDINARY
+        : STORAGE_PROVIDERS.NONE),
     tz: data.TZ,
     authRateLimitMax: data.AUTH_RATE_LIMIT_MAX,
     uploadRateLimitMax: data.UPLOAD_RATE_LIMIT_MAX,

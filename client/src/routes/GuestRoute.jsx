@@ -19,7 +19,7 @@ const GuestRoute = ({ children }) => {
   }
 
   if (isAuthenticated) {
-    return <Navigate to={getDashboardPath(user?.role)} replace />;
+    return <Navigate to={getDashboardPath(user)} replace />;
   }
 
   return children || <Outlet />;

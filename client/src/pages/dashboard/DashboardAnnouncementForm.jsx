@@ -152,7 +152,7 @@ const DashboardAnnouncementForm = () => {
     });
   }, [pendingRedirectToast, isDirty, blocker, navigate]);
 
-  const canEditAny = hasPermission(PERMISSIONS.ANNOUNCEMENT_EDIT_ANY);
+  const canEditAny = hasPermission(PERMISSIONS.ANNOUNCEMENTS_UPDATE_ANY);
   const isNotOwnerOnEdit =
     isEdit &&
     existing &&

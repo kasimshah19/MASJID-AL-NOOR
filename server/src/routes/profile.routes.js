@@ -26,7 +26,7 @@ router.get('/', requirePermission(PERMISSIONS.DASHBOARD_VIEW), getProfile);
 router.patch(
   '/',
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.PROFILE_EDIT_OWN),
+  requirePermission(PERMISSIONS.PROFILE_UPDATE_OWN),
   validate({ body: updateProfileSchema }),
   patchProfile
 );
@@ -35,7 +35,7 @@ router.patch(
   '/password',
   authLimiter,
   authenticatedWriteLimiter,
-  requirePermission(PERMISSIONS.PROFILE_EDIT_OWN),
+  requirePermission(PERMISSIONS.PROFILE_UPDATE_OWN),
   validate({ body: changePasswordSchema }),
   patchProfilePassword
 );

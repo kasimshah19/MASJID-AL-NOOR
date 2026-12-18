@@ -22,10 +22,10 @@ export const getPrayerTimes = asyncHandler(async (_req, res) => {
 /**
  * @route   PUT /api/prayer-times
  * @desc    Bulk update all 6 prayer times
- * @access  Private (PRAYER_UPDATE)
+ * @access  Private (prayers.update)
  */
 export const updateAllPrayerTimes = asyncHandler(async (req, res) => {
-  const data = await updateAllPrayers(req.body.prayers, req.user._id);
+  const data = await updateAllPrayers(req.body.prayers, req.user, req);
   res.status(200).json({
     success: true,
     data,
@@ -35,13 +35,14 @@ export const updateAllPrayerTimes = asyncHandler(async (req, res) => {
 /**
  * @route   PATCH /api/prayer-times/:name
  * @desc    Update a single prayer's Azaan and Jamaat times
- * @access  Private (PRAYER_UPDATE)
+ * @access  Private (prayers.update)
  */
 export const updateSinglePrayerTime = asyncHandler(async (req, res) => {
   const prayer = await updateOnePrayer(
     req.params.name,
     req.body,
-    req.user._id
+    req.user,
+    req
   );
   res.status(200).json({
     success: true,

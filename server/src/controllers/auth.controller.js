@@ -1,7 +1,8 @@
+import { AUDIT_ACTIONS } from '../config/constants.js';
+import { recordAudit } from '../services/audit.service.js';
+import { loginUser, registerUser } from '../services/auth.service.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { clearAuthCookie, setAuthCookie } from '../utils/cookie.js';
-import { getPermissionsForRole } from '../config/permissions.js';
-import { loginUser, registerUser } from '../services/auth.service.js';
 
 /**
  * @route   POST /api/auth/register
@@ -9,7 +10,7 @@ import { loginUser, registerUser } from '../services/auth.service.js';
  * @access  Public
  */
 export const register = asyncHandler(async (req, res) => {
-  const { user, permissions, token } = await registerUser(req.body);
+  const { user, permissions, token } = await registerUser(req.body, req);
   setAuthCookie(res, token);
 
   res.status(201).json({
@@ -24,7 +25,7 @@ export const register = asyncHandler(async (req, res) => {
  * @access  Public
  */
 export const login = asyncHandler(async (req, res) => {
-  const { user, permissions, token } = await loginUser(req.body);
+  const { user, permissions, token } = await loginUser(req.body, req);
   setAuthCookie(res, token);
 
   res.status(200).json({
@@ -35,30 +36,47 @@ export const login = asyncHandler(async (req, res) => {
 
 /**
  * @route   POST /api/auth/logout
- * @desc    Clear auth cookie
+ * @desc    Clear auth cookie and record logout audit event when authenticated
  * @access  Public
  */
-export const logout = (_req, res) => {
+export const logout = asyncHandler(async (req, res) => {
+  if (req.user) {
+    await recordAudit({
+      req,
+      actor: req.user,
+      action: AUDIT_ACTIONS.AUTH_LOGOUT,
+      entityType: 'User',
+      entityId: req.user._id,
+      metadata: {},
+    });
+  }
+
   clearAuthCookie(res);
 
   res.status(200).json({
     success: true,
     message: 'Logged out successfully',
   });
-};
+});
 
 /**
  * @route   GET /api/auth/me
- * @desc    Get currently authenticated user and computed permissions
+ * @desc    Get currently authenticated user and computed union permissions
  * @access  Private
  */
 export const getMe = (req, res) => {
-  const user = req.user.toJSON();
+  const baseUser = req.user.toJSON();
+  const user = {
+    ...baseUser,
+    roles: req.user.roles,
+    role: req.user.role,
+  };
+
   res.status(200).json({
     success: true,
     data: {
       user,
-      permissions: getPermissionsForRole(user.role),
+      permissions: req.user.permissions || [],
     },
   });
 };

@@ -1,15 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Pencil } from 'lucide-react';
+import { ArrowLeft, KeyRound, Pencil, ShieldCheck } from 'lucide-react';
 import useAuth from '../../../hooks/useAuth.js';
 import useFetch from '../../../hooks/useFetch.js';
 import useDocumentTitle from '../../../hooks/useDocumentTitle.js';
-import { ROLE_VALUES } from '../../../config/permissions.js';
 import {
   getUserById,
   resetUserPassword,
   updateUserDetails,
-  updateUserRole,
   updateUserStatus,
 } from '../../../api/users.api.js';
 import { formatDate, formatDateTime } from '../../../utils/formatDate.js';
@@ -17,19 +15,19 @@ import PageHeader from '../../../components/ui/PageHeader.jsx';
 import Card from '../../../components/ui/Card.jsx';
 import Button from '../../../components/ui/Button.jsx';
 import Badge from '../../../components/ui/Badge.jsx';
-import RoleBadge from '../../../components/ui/RoleBadge.jsx';
-import Select from '../../../components/ui/Select.jsx';
+import RoleBadges from '../../../components/ui/RoleBadges.jsx';
 import Spinner from '../../../components/ui/Spinner.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
 import ErrorMessage from '../../../components/ui/ErrorMessage.jsx';
 import ConfirmModal from '../../../components/ui/ConfirmModal.jsx';
 import Toast from '../../../components/ui/Toast.jsx';
 import UserFormModal from '../../../components/dashboard/UserFormModal.jsx';
+import ManageRolesModal from '../../../components/dashboard/ManageRolesModal.jsx';
 import TemporaryPasswordModal from '../../../components/dashboard/TemporaryPasswordModal.jsx';
 
 /**
  * Admin user detail screen (/dashboard/admin/users/:id) showing account metadata,
- * authored announcement count, and user management actions.
+ * multi-role assignments, authored announcement count, and user management actions.
  */
 const AdminUserDetail = () => {
   useDocumentTitle('User Details');
@@ -40,6 +38,7 @@ const AdminUserDetail = () => {
   const { data: targetUser, loading, error, refetch } = useFetch(fetcher, [id]);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [rolesOpen, setRolesOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
   const [mutating, setMutating] = useState(false);
   const [tempPasswordInfo, setTempPasswordInfo] = useState(null);
@@ -52,13 +51,7 @@ const AdminUserDetail = () => {
     if (!pendingAction || !targetUser) return;
     setMutating(true);
     try {
-      if (pendingAction.type === 'role') {
-        await updateUserRole(targetUser._id, pendingAction.nextRole);
-        setToast({
-          tone: 'success',
-          message: `Updated ${targetUser.name}'s role to ${pendingAction.nextRole}.`,
-        });
-      } else if (pendingAction.type === 'status') {
+      if (pendingAction.type === 'status') {
         await updateUserStatus(targetUser._id, pendingAction.nextIsActive);
         setToast({
           tone: 'success',
@@ -125,25 +118,19 @@ const AdminUserDetail = () => {
 
   const confirmText = !pendingAction
     ? { title: '', message: '', variant: 'primary' }
-    : pendingAction.type === 'role'
-    ? {
-        title: 'Confirm Role Change',
-        message: `Change ${targetUser.name}'s role from ${targetUser.role} to ${pendingAction.nextRole}?`,
-        variant: 'primary',
-      }
     : pendingAction.type === 'resetPassword'
-    ? {
-        title: 'Reset User Password',
-        message: `Generate a new temporary password for ${targetUser.name}? Existing sessions will be signed out.`,
-        variant: 'danger',
-      }
-    : {
-        title: pendingAction.nextIsActive ? 'Activate User' : 'Deactivate User',
-        message: pendingAction.nextIsActive
-          ? `Restore access for ${targetUser.name}?`
-          : `Deactivate ${targetUser.name}? They will be logged out on their next request.`,
-        variant: pendingAction.nextIsActive ? 'primary' : 'danger',
-      };
+      ? {
+          title: 'Reset User Password',
+          message: `Generate a new temporary password for ${targetUser.name}? Existing sessions will be signed out.`,
+          variant: 'danger',
+        }
+      : {
+          title: pendingAction.nextIsActive ? 'Activate User' : 'Deactivate User',
+          message: pendingAction.nextIsActive
+            ? `Restore access for ${targetUser.name}?`
+            : `Deactivate ${targetUser.name}? They will be logged out on their next request.`,
+          variant: pendingAction.nextIsActive ? 'primary' : 'danger',
+        };
 
   return (
     <div className="space-y-6">
@@ -161,7 +148,7 @@ const AdminUserDetail = () => {
       <Card className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex flex-wrap items-center gap-2">
-            <RoleBadge role={targetUser.role} />
+            <RoleBadges user={targetUser} maxVisible={5} />
             <Badge variant={targetUser.isActive ? 'success' : 'danger'}>
               {targetUser.isActive ? 'Active' : 'Deactivated'}
             </Badge>
@@ -176,25 +163,16 @@ const AdminUserDetail = () => {
               Edit Details
             </Button>
 
-            <Select
-              aria-label="Change user role"
+            <Button
+              variant="outline"
+              size="sm"
               title={selfTitle}
               disabled={isSelf}
-              value={targetUser.role}
-              onChange={(e) => {
-                const nextRole = e.target.value;
-                if (nextRole !== targetUser.role) {
-                  setPendingAction({ type: 'role', nextRole });
-                }
-              }}
-              className="min-h-[36px] text-xs font-semibold w-auto"
+              onClick={() => setRolesOpen(true)}
             >
-              {ROLE_VALUES.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </Select>
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Manage roles
+            </Button>
 
             <Button
               variant="outline"
@@ -262,7 +240,9 @@ const AdminUserDetail = () => {
               Last Login
             </dt>
             <dd className="mt-1 font-medium text-ink">
-              {targetUser.lastLoginAt ? formatDateTime(targetUser.lastLoginAt) : 'Never'}
+              {targetUser.lastLoginAt
+                ? formatDateTime(targetUser.lastLoginAt)
+                : 'Never'}
             </dd>
           </div>
 
@@ -285,6 +265,18 @@ const AdminUserDetail = () => {
         initialUser={targetUser}
         onClose={() => setEditOpen(false)}
         onSubmit={handleEditSubmit}
+      />
+
+      <ManageRolesModal
+        open={rolesOpen}
+        user={targetUser}
+        onClose={() => setRolesOpen(false)}
+        onSaved={() => {
+          setRolesOpen(false);
+          setToast({ tone: 'success', message: `Updated roles for ${targetUser.name}.` });
+          refetch();
+        }}
+        onErrorToast={(msg) => setToast({ tone: 'error', message: msg })}
       />
 
       <TemporaryPasswordModal

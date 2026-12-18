@@ -8,6 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "check:permissions": "node ../scripts/check-permissions-sync.mjs",
+    "pretest": "node ../scripts/check-permissions-sync.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:responsive": "node scripts/responsive.check.mjs"

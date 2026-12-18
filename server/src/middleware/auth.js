@@ -1,20 +1,29 @@
-import { COOKIE_NAME, ERROR_CODES, ROLE_VALUES } from '../config/constants.js';
 import {
-  PERMISSION_VALUES,
-  hasAnyRole,
-  hasPermission,
-} from '../config/permissions.js';
+  AUDIT_ACTIONS,
+  AUDIT_OUTCOMES,
+  COOKIE_NAME,
+  ERROR_CODES,
+  ROLE_VALUES,
+} from '../config/constants.js';
+import { isValidPermission } from '../config/permissions.js';
+import {
+  canAccess,
+  hasAllPermissions,
+  hasAnyPermission,
+  hasRole,
+} from '../lib/access.js';
 import User from '../models/User.js';
+import { recordAudit } from '../services/audit.service.js';
+import {
+  ensureRoleCache,
+  resolveUserAccess,
+} from '../services/rbac.service.js';
 import ApiError from '../utils/ApiError.js';
 import { clearAuthCookie } from '../utils/cookie.js';
 import { verifyToken } from '../utils/token.js';
 
 /**
  * Check whether a JWT `iat` (in seconds) predates the user's last password change.
- * Stateless JWTs cannot be individually revoked without a blacklist; storing `passwordChangedAt`
- * invalidates all older tokens across other devices on the next request.
- * Truncating to whole seconds aligns with JWT's 1-second `iat` resolution (up to 1s tolerance
- * within the same second so freshly re-issued tokens are never falsely rejected).
  */
 export const isTokenInvalidatedByPasswordChange = (user, tokenIat) => {
   if (!user?.passwordChangedAt) return false;
@@ -37,9 +46,26 @@ const isAllowedDuringForcedPasswordChange = (req) => {
   );
 };
 
+const buildRequestRouteLabel = (req) =>
+  `${req.method} ${req.baseUrl || ''}${req.path || ''}`.trim();
+
+const logAccessDeniedAudit = async (req, details = {}) => {
+  await recordAudit({
+    req,
+    actor: req.user,
+    action: AUDIT_ACTIONS.ACCESS_DENIED,
+    entityType: details.entityType || 'Route',
+    entityId: details.entityId || null,
+    outcome: AUDIT_OUTCOMES.DENIED,
+    metadata: {
+      route: buildRequestRouteLabel(req),
+      ...details.metadata,
+    },
+  });
+};
+
 /**
  * Enforce temporary-password rotation before accessing protected application features.
- * Must run right after `protect` on protected routers/routes.
  */
 export const requirePasswordChangeResolved = (req, _res, next) => {
   if (req.user?.mustChangePassword && !isAllowedDuringForcedPasswordChange(req)) {
@@ -53,8 +79,18 @@ export const requirePasswordChangeResolved = (req, _res, next) => {
   return next();
 };
 
+const attachResolvedUserAccess = async (user) => {
+  const roleMap = await ensureRoleCache();
+  const { roles, role, permissions } = resolveUserAccess(user, roleMap);
+  user.roles = roles;
+  user.role = role;
+  user.permissions = permissions;
+  return user;
+};
+
 /**
- * Protect routes by verifying the httpOnly JWT cookie and loading a fresh user from DB.
+ * Protect routes by verifying the httpOnly JWT cookie, loading the user from DB,
+ * and attaching multi-role access + resolved permission union onto req.user.
  */
 export const protect = async (req, res, next) => {
   const token = req.cookies?.[COOKIE_NAME];
@@ -81,14 +117,13 @@ export const protect = async (req, res, next) => {
     return next(ApiError.unauthorized('Session expired. Please log in again.'));
   }
 
+  await attachResolvedUserAccess(user);
   req.user = user;
   return next();
 };
 
 /**
  * Optional authentication for public routes (e.g. GET /announcements?mine=true).
- * Attaches req.user when a valid active session cookie exists; otherwise
- * continues as a guest without failing or clearing public requests.
  */
 export const optionalAuth = async (req, _res, next) => {
   const token = req.cookies?.[COOKIE_NAME];
@@ -100,12 +135,16 @@ export const optionalAuth = async (req, _res, next) => {
   try {
     const payload = verifyToken(token);
     const user = await User.findById(payload.sub);
-    req.user =
+    if (
       user &&
       user.isActive &&
       !isTokenInvalidatedByPasswordChange(user, payload.iat)
-        ? user
-        : null;
+    ) {
+      await attachResolvedUserAccess(user);
+      req.user = user;
+    } else {
+      req.user = null;
+    }
   } catch {
     req.user = null;
   }
@@ -114,8 +153,7 @@ export const optionalAuth = async (req, _res, next) => {
 };
 
 /**
- * Restrict access to users matching at least one of the specified roles.
- * Validates role names at route setup time to catch developer typos at startup.
+ * Restrict access to users having ANY of the specified roles (`req.user.roles[]`).
  */
 export const authorize = (...roles) => {
   if (roles.length === 0) {
@@ -128,12 +166,15 @@ export const authorize = (...roles) => {
     }
   }
 
-  return (req, _res, next) => {
+  return async (req, _res, next) => {
     if (!req.user) {
       return next(ApiError.unauthorized('Authentication required'));
     }
 
-    if (!hasAnyRole(req.user.role, roles)) {
+    if (!hasRole(req.user, ...roles)) {
+      await logAccessDeniedAudit(req, {
+        metadata: { requiredRoles: roles, reason: 'missing_role' },
+      });
       return next(
         ApiError.forbidden('You do not have permission to perform this action')
       );
@@ -144,8 +185,7 @@ export const authorize = (...roles) => {
 };
 
 /**
- * Restrict access to users whose role grants ALL specified permissions.
- * Validates permission names at route setup time to catch developer typos at startup.
+ * Restrict access to users whose multi-role permission union contains ALL specified permissions.
  */
 export const requirePermission = (...permissions) => {
   if (permissions.length === 0) {
@@ -153,28 +193,111 @@ export const requirePermission = (...permissions) => {
   }
 
   for (const permission of permissions) {
-    if (!PERMISSION_VALUES.includes(permission)) {
+    if (!isValidPermission(permission)) {
       throw new Error(
         `Invalid permission passed to requirePermission(): "${permission}"`
       );
     }
   }
 
-  return (req, _res, next) => {
+  return async (req, _res, next) => {
     if (!req.user) {
       return next(ApiError.unauthorized('Authentication required'));
     }
 
-    const isAllowed = permissions.every((perm) =>
-      hasPermission(req.user.role, perm)
-    );
-
-    if (!isAllowed) {
+    if (!hasAllPermissions(req.user, permissions)) {
+      await logAccessDeniedAudit(req, {
+        metadata: { requiredPermissions: permissions, mode: 'all' },
+      });
       return next(
         ApiError.forbidden('You do not have permission to perform this action')
       );
     }
 
     return next();
+  };
+};
+
+/**
+ * Restrict access to users whose multi-role permission union contains AT LEAST ONE specified permission.
+ */
+export const requireAnyPermission = (...permissions) => {
+  if (permissions.length === 0) {
+    throw new Error('requireAnyPermission() requires at least one permission');
+  }
+
+  for (const permission of permissions) {
+    if (!isValidPermission(permission)) {
+      throw new Error(
+        `Invalid permission passed to requireAnyPermission(): "${permission}"`
+      );
+    }
+  }
+
+  return async (req, _res, next) => {
+    if (!req.user) {
+      return next(ApiError.unauthorized('Authentication required'));
+    }
+
+    if (!hasAnyPermission(req.user, permissions)) {
+      await logAccessDeniedAudit(req, {
+        metadata: { requiredPermissions: permissions, mode: 'any' },
+      });
+      return next(
+        ApiError.forbidden('You do not have permission to perform this action')
+      );
+    }
+
+    return next();
+  };
+};
+
+/**
+ * Policy-aware resource access guard.
+ * Calls `load(req)` to resolve the target document (should throw 404 via ApiError if missing),
+ * attaches it to `req.resource`, and authorizes using `canAccess(req.user, { any, own }, resource, policy)`.
+ */
+export const requireAccess = ({ any = null, own = null, policy = null, load }) => {
+  if (any && !isValidPermission(any)) {
+    throw new Error(`Invalid "any" permission in requireAccess(): "${any}"`);
+  }
+  if (own && !isValidPermission(own)) {
+    throw new Error(`Invalid "own" permission in requireAccess(): "${own}"`);
+  }
+  if (typeof load !== 'function') {
+    throw new Error('requireAccess() requires a load(req) function');
+  }
+
+  return async (req, _res, next) => {
+    if (!req.user) {
+      return next(ApiError.unauthorized('Authentication required'));
+    }
+
+    try {
+      const resource = await load(req);
+      if (!resource) {
+        return next(ApiError.notFound('Resource not found'));
+      }
+
+      req.resource = resource;
+
+      if (!canAccess(req.user, { any, own }, resource, policy)) {
+        await logAccessDeniedAudit(req, {
+          entityType: policy || 'Resource',
+          entityId: resource._id ? String(resource._id) : null,
+          metadata: {
+            requiredPermissions: [any, own].filter(Boolean),
+            policy,
+          },
+        });
+        return next(
+          ApiError.forbidden('You do not have permission to perform this action')
+        );
+      }
+
+      return next();
+    } catch (err) {
+      return next(err);
+    }
   };
 };

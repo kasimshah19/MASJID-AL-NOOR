@@ -5,6 +5,8 @@ import { DB_STATES } from '../config/constants.js';
 import authRoutes from './auth.routes.js';
 import profileRoutes from './profile.routes.js';
 import usersRoutes from './users.routes.js';
+import rolesRoutes from './roles.routes.js';
+import auditLogsRoutes from './auditLogs.routes.js';
 import settingsRoutes from './settings.routes.js';
 import prayerTimesRoutes from './prayerTimes.routes.js';
 import announcementsRoutes from './announcements.routes.js';
@@ -54,6 +56,8 @@ const SUB_ROUTERS = [
   { prefix: '/auth', router: authRoutes },
   { prefix: '/profile', router: profileRoutes },
   { prefix: '/users', router: usersRoutes },
+  { prefix: '/roles', router: rolesRoutes },
+  { prefix: '/audit-logs', router: auditLogsRoutes },
   { prefix: '/settings', router: settingsRoutes },
   { prefix: '/prayer-times', router: prayerTimesRoutes },
   { prefix: '/announcements', router: announcementsRoutes },

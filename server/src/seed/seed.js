@@ -10,6 +10,7 @@ import User from '../models/User.js';
 import PrayerTime from '../models/PrayerTime.js';
 import Announcement from '../models/Announcement.js';
 import MasjidSettings from '../models/MasjidSettings.js';
+import { syncRbac } from '../services/rbac.service.js';
 
 // Sample placeholder prayer times — Imam/Admin will update these in later phases
 const DEFAULT_PRAYER_TIMES = [
@@ -108,7 +109,10 @@ const runSeed = async () => {
 
   await connectDB();
 
+  const roleSummary = await syncRbac();
+
   const summary = {
+    roles: roleSummary,
     admin: { created: 0, skipped: 0 },
     settings: { created: 0, skipped: 0 },
     prayerTimes: { created: 0, skipped: 0 },
@@ -116,10 +120,10 @@ const runSeed = async () => {
   };
 
   if (isReset) {
-    // Never delete User records on reset
+    // Never delete User or AuditLog records on reset; purge sample announcements cleanly
     await Promise.all([
       PrayerTime.deleteMany({}),
-      Announcement.deleteMany({}),
+      Announcement.collection.deleteMany({}),
       MasjidSettings.deleteMany({}),
     ]);
     console.log('Reset complete: cleared PrayerTime, Announcement, and MasjidSettings (Users preserved).');
@@ -132,7 +136,7 @@ const runSeed = async () => {
       name,
       email,
       password,
-      role: ROLES.ADMIN,
+      roles: [ROLES.ADMIN, ROLES.MEMBER],
     });
     summary.admin.created = 1;
   } else {
@@ -180,6 +184,7 @@ const runSeed = async () => {
   }
 
   console.log('\n=== MASJID AL-NOOR Seed Summary ===');
+  console.log(`Roles         : ${summary.roles.created} created, ${summary.roles.updated} updated, ${summary.roles.unchanged} unchanged`);
   console.log(`Admin User    : ${summary.admin.created} created, ${summary.admin.skipped} skipped`);
   console.log(`MasjidSettings: ${summary.settings.created} created, ${summary.settings.skipped} skipped`);
   console.log(`PrayerTimes   : ${summary.prayerTimes.created} created, ${summary.prayerTimes.skipped} skipped`);

@@ -1,5 +1,6 @@
 import env from './config/env.js';
 import connectDB, { closeDB } from './config/db.js';
+import { ensureRbacReady, stopRoleCacheRefreshTimer } from './services/rbac.service.js';
 import app from './app.js';
 
 const SHUTDOWN_FORCE_MS = 10_000;
@@ -20,6 +21,7 @@ const shutdown = (signal, exitCode = 0) => {
   forceTimer.unref();
 
   const finish = async () => {
+    stopRoleCacheRefreshTimer();
     try {
       await closeDB();
     } catch (err) {
@@ -54,6 +56,7 @@ process.on('uncaughtException', (error) => {
  */
 const startServer = async () => {
   await connectDB();
+  await ensureRbacReady();
 
   server = app.listen(env.port, () => {
     if (!env.isTest) {

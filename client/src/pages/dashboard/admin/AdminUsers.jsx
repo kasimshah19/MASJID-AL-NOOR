@@ -6,17 +6,17 @@ import {
   ArrowUpDown,
   KeyRound,
   Pencil,
+  ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import useAuth from '../../../hooks/useAuth.js';
 import useDocumentTitle from '../../../hooks/useDocumentTitle.js';
-import { ROLE_VALUES } from '../../../config/permissions.js';
+import { ROLE_LABELS, ROLE_VALUES } from '../../../config/permissions.js';
 import {
   createUser,
   getUsers,
   resetUserPassword,
   updateUserDetails,
-  updateUserRole,
   updateUserStatus,
 } from '../../../api/users.api.js';
 import useFetch from '../../../hooks/useFetch.js';
@@ -26,7 +26,7 @@ import Input from '../../../components/ui/Input.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import Button from '../../../components/ui/Button.jsx';
 import Badge from '../../../components/ui/Badge.jsx';
-import RoleBadge from '../../../components/ui/RoleBadge.jsx';
+import RoleBadges from '../../../components/ui/RoleBadges.jsx';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable.jsx';
 import Pagination from '../../../components/ui/Pagination.jsx';
 import Spinner from '../../../components/ui/Spinner.jsx';
@@ -35,6 +35,7 @@ import EmptyState from '../../../components/ui/EmptyState.jsx';
 import ConfirmModal from '../../../components/ui/ConfirmModal.jsx';
 import Toast from '../../../components/ui/Toast.jsx';
 import UserFormModal from '../../../components/dashboard/UserFormModal.jsx';
+import ManageRolesModal from '../../../components/dashboard/ManageRolesModal.jsx';
 import TemporaryPasswordModal from '../../../components/dashboard/TemporaryPasswordModal.jsx';
 import { formatDate } from '../../../utils/formatDate.js';
 
@@ -64,6 +65,7 @@ const AdminUsers = () => {
   const [mutating, setMutating] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+  const [managingRolesUser, setManagingRolesUser] = useState(null);
   const [tempPasswordInfo, setTempPasswordInfo] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -139,8 +141,8 @@ const AdminUsers = () => {
     const Icon = !active
       ? ArrowUpDown
       : sortOrder === 'asc'
-      ? ArrowUp
-      : ArrowDown;
+        ? ArrowUp
+        : ArrowDown;
 
     return (
       <button
@@ -160,13 +162,7 @@ const AdminUsers = () => {
     setMutating(true);
 
     try {
-      if (pendingAction.type === 'role') {
-        await updateUserRole(pendingAction.user._id, pendingAction.nextRole);
-        setToast({
-          tone: 'success',
-          message: `Updated ${pendingAction.user.name}'s role to ${pendingAction.nextRole}.`,
-        });
-      } else if (pendingAction.type === 'status') {
+      if (pendingAction.type === 'status') {
         await updateUserStatus(pendingAction.user._id, pendingAction.nextIsActive);
         setToast({
           tone: 'success',
@@ -217,27 +213,30 @@ const AdminUsers = () => {
     refetch();
   };
 
+  const handleRolesSaved = (updatedUser) => {
+    setManagingRolesUser(null);
+    setToast({
+      tone: 'success',
+      message: `Updated roles for ${updatedUser.name}.`,
+    });
+    refetch();
+  };
+
   const modalText = !pendingAction
     ? { title: '', message: '', variant: 'primary' }
-    : pendingAction.type === 'role'
-    ? {
-        title: 'Confirm Role Change',
-        message: `Change ${pendingAction.user.name}'s role from ${pendingAction.user.role} to ${pendingAction.nextRole}?`,
-        variant: 'primary',
-      }
     : pendingAction.type === 'resetPassword'
-    ? {
-        title: 'Reset User Password',
-        message: `Generate a new temporary password for ${pendingAction.user.name}? All active sessions for this user will be logged out immediately.`,
-        variant: 'danger',
-      }
-    : {
-        title: pendingAction.nextIsActive ? 'Activate User' : 'Deactivate User',
-        message: pendingAction.nextIsActive
-          ? `Restore access for ${pendingAction.user.name}?`
-          : `Deactivate ${pendingAction.user.name}? They will be logged out on their next request.`,
-        variant: pendingAction.nextIsActive ? 'primary' : 'danger',
-      };
+      ? {
+          title: 'Reset User Password',
+          message: `Generate a new temporary password for ${pendingAction.user.name}? All active sessions for this user will be logged out immediately.`,
+          variant: 'danger',
+        }
+      : {
+          title: pendingAction.nextIsActive ? 'Activate User' : 'Deactivate User',
+          message: pendingAction.nextIsActive
+            ? `Restore access for ${pendingAction.user.name}?`
+            : `Deactivate ${pendingAction.user.name}? They will be logged out on their next request.`,
+          variant: pendingAction.nextIsActive ? 'primary' : 'danger',
+        };
 
   const renderActions = (row) => {
     const isSelf = row._id === currentUser?._id;
@@ -259,29 +258,17 @@ const AdminUsers = () => {
           Edit
         </Button>
 
-        <Select
-          aria-label={`Change role for ${row.name}`}
+        <Button
+          variant="outline"
+          size="sm"
           title={selfTitle}
           disabled={isSelf}
-          value={row.role}
-          onChange={(e) => {
-            const nextRole = e.target.value;
-            if (nextRole !== row.role) {
-              setPendingAction({
-                type: 'role',
-                user: row,
-                nextRole,
-              });
-            }
-          }}
-          className="min-h-[36px] text-xs font-semibold w-auto"
+          aria-label={`Manage roles for ${row.name}`}
+          onClick={() => setManagingRolesUser(row)}
         >
-          {ROLE_VALUES.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </Select>
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          Manage roles
+        </Button>
 
         <Button
           variant="outline"
@@ -333,7 +320,9 @@ const AdminUsers = () => {
           <div>
             <span>{row.name}</span>
             {row._id === currentUser?._id && (
-              <span className="ml-1.5 text-[11px] font-normal text-primary-700">(You)</span>
+              <span className="ml-1.5 text-[11px] font-normal text-primary-700">
+                (You)
+              </span>
             )}
           </div>
           <p className="text-xs font-normal text-ink-muted">{row.email}</p>
@@ -342,8 +331,8 @@ const AdminUsers = () => {
     },
     {
       key: 'role',
-      header: renderSortHeader('Role', 'role'),
-      render: (row) => <RoleBadge role={row.role} />,
+      header: renderSortHeader('Roles', 'role'),
+      render: (row) => <RoleBadges user={row} maxVisible={3} />,
     },
     {
       key: 'isActive',
@@ -382,7 +371,7 @@ const AdminUsers = () => {
     <div className="space-y-6">
       <PageHeader
         title="User Management"
-        description="Manage member accounts, roles, and password resets across the masjid portal."
+        description="Manage member accounts, multi-role assignments, and password resets across the masjid portal."
         actions={
           <Button onClick={() => setCreateOpen(true)}>
             <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -394,7 +383,10 @@ const AdminUsers = () => {
       <Card padding="sm">
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="user-search" className="block text-xs font-semibold text-ink mb-1">
+            <label
+              htmlFor="user-search"
+              className="block text-xs font-semibold text-ink mb-1"
+            >
               Search name or email
             </label>
             <Input
@@ -424,7 +416,7 @@ const AdminUsers = () => {
               <option value="ALL">All roles</option>
               {ROLE_VALUES.map((role) => (
                 <option key={role} value={role}>
-                  {role}
+                  {ROLE_LABELS[role] || role}
                 </option>
               ))}
             </Select>
@@ -471,7 +463,7 @@ const AdminUsers = () => {
             data={users}
             renderMobileCard={(row) => (
               <Card padding="sm" className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-bold text-ink break-words">
                       {row.name}{' '}
@@ -481,7 +473,7 @@ const AdminUsers = () => {
                     </p>
                     <p className="text-xs text-ink-muted break-all">{row.email}</p>
                   </div>
-                  <RoleBadge role={row.role} />
+                  <RoleBadges user={row} maxVisible={3} />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
@@ -499,7 +491,9 @@ const AdminUsers = () => {
                   </span>
                 </div>
 
-                <div className="pt-2 border-t border-border">{renderActions(row)}</div>
+                <div className="pt-2 border-t border-border">
+                  {renderActions(row)}
+                </div>
               </Card>
             )}
           />
@@ -526,6 +520,14 @@ const AdminUsers = () => {
         initialUser={editingUser}
         onClose={() => setEditingUser(null)}
         onSubmit={handleEditUser}
+      />
+
+      <ManageRolesModal
+        open={Boolean(managingRolesUser)}
+        user={managingRolesUser}
+        onClose={() => setManagingRolesUser(null)}
+        onSaved={handleRolesSaved}
+        onErrorToast={(msg) => setToast({ tone: 'error', message: msg })}
       />
 
       <TemporaryPasswordModal

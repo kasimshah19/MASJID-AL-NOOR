@@ -35,6 +35,14 @@ export const resetUserPassword = async (id) => {
   return data.data;
 };
 
+export const updateUserRoles = async (id, roles) => {
+  const { data } = await api.put(`/users/${id}/roles`, { roles });
+  return data.data.user;
+};
+
+/**
+ * @deprecated Prefer updateUserRoles(id, roles).
+ */
 export const updateUserRole = async (id, role) => {
   const { data } = await api.patch(`/users/${id}/role`, { role });
   return data.data.user;

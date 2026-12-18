@@ -1,11 +1,16 @@
-import env from '../config/env.js';
+import {
+  AUDIT_ACTIONS,
+  FILE_VISIBILITIES,
+  STORED_FILE_KINDS,
+} from '../config/constants.js';
 import MasjidSettings from '../models/MasjidSettings.js';
 import ApiError from '../utils/ApiError.js';
+import { recordAudit } from './audit.service.js';
 import {
-  deleteCloudinaryImageBestEffort,
-  uploadBufferToCloudinary,
-  verifyImageMagicBytes,
-} from '../utils/imageUpload.js';
+  isStorageConfigured,
+  removeFile,
+  saveFile,
+} from './storage.service.js';
 
 const SETTINGS_FIELDS = [
   'name',
@@ -46,13 +51,13 @@ export const getMasjidSettings = async () => {
  * Admin-only metadata letting the dashboard enable/disable image upload controls.
  */
 export const getAdminSettingsMeta = () => ({
-  uploadsEnabled: env.cloudinary.isConfigured,
+  uploadsEnabled: isStorageConfigured(),
 });
 
 /**
  * Update mutable masjid settings fields; skips write and audit when nothing changed.
  */
-export const updateMasjidSettings = async (payload, actor) => {
+export const updateMasjidSettings = async (payload, actor, req = null) => {
   const settings = await MasjidSettings.getSettings();
   const changedFields = [];
 
@@ -77,40 +82,55 @@ export const updateMasjidSettings = async (payload, actor) => {
   await settings.save();
   await settings.populate('updatedBy', 'name');
 
-  console.info(
-    `[AUDIT] ${actorId} updated masjid settings: ${changedFields.join(', ')}`
-  );
+  await recordAudit({
+    req,
+    actor,
+    action: AUDIT_ACTIONS.SETTINGS_UPDATED,
+    entityType: 'MasjidSettings',
+    entityId: settings._id,
+    metadata: { changedFields },
+  });
 
   return toPublicSettings(settings);
 };
 
 /**
- * Verify magic bytes, upload image to Cloudinary, persist URL + publicId, and clean up old image.
+ * Validate magic bytes, persist StoredFile via active StorageProvider, update settings URLs,
+ * clean up previous asset, and record audit entry.
  */
-export const uploadSettingsImage = async (kind, file, actor) => {
+export const uploadSettingsImage = async (kind, file, actor, req = null) => {
   if (!file || !file.buffer) {
     throw ApiError.badRequest('Image file is required under field name "image"');
   }
 
-  verifyImageMagicBytes(file.buffer);
-
-  if (!env.cloudinary.isConfigured) {
-    throw new ApiError(503, 'Image uploads are not configured on the server');
-  }
-
   const settings = await MasjidSettings.getSettings();
+  const actorId = actor?._id || actor?.id || null;
+  const storedKind =
+    kind === 'hero'
+      ? STORED_FILE_KINDS.SETTINGS_HERO
+      : STORED_FILE_KINDS.SETTINGS_PHOTO;
+
+  const storedFile = await saveFile({
+    buffer: file.buffer,
+    allowedTypes: ['jpeg', 'png', 'webp'],
+    maxBytes: 5 * 1024 * 1024,
+    folder: 'masjid-al-noor',
+    kind: storedKind,
+    visibility: FILE_VISIBILITIES.PUBLIC,
+    uploadedBy: actorId,
+    entityType: 'MasjidSettings',
+    entityId: settings._id,
+  });
+
   const urlField = kind === 'hero' ? 'heroImageUrl' : 'photoUrl';
   const publicIdField =
     kind === 'hero' ? 'heroImagePublicId' : 'photoPublicId';
   const previousPublicId = settings.imagePublicIds?.[publicIdField] || '';
 
-  const uploaded = await uploadBufferToCloudinary(file.buffer, kind);
-
-  const actorId = actor?._id || actor?.id;
-  settings[urlField] = uploaded.url;
+  settings[urlField] = storedFile.url;
   settings.imagePublicIds = {
     ...(settings.imagePublicIds?.toObject?.() || settings.imagePublicIds || {}),
-    [publicIdField]: uploaded.publicId,
+    [publicIdField]: storedFile.key,
   };
   settings.updatedBy = actorId;
 
@@ -118,18 +138,30 @@ export const uploadSettingsImage = async (kind, file, actor) => {
   await settings.populate('updatedBy', 'name');
 
   if (previousPublicId) {
-    await deleteCloudinaryImageBestEffort(previousPublicId);
+    await removeFile(previousPublicId, actorId);
   }
 
-  console.info(`[AUDIT] ${actorId} uploaded masjid ${kind} image`);
+  await recordAudit({
+    req,
+    actor,
+    action: AUDIT_ACTIONS.SETTINGS_IMAGE_UPLOADED,
+    entityType: 'MasjidSettings',
+    entityId: settings._id,
+    metadata: {
+      kind,
+      fileId: String(storedFile._id),
+      key: storedFile.key,
+      provider: storedFile.provider,
+    },
+  });
 
   return toPublicSettings(settings);
 };
 
 /**
- * Remove custom hero or photo image from settings and Cloudinary (best effort).
+ * Remove custom hero or photo image from settings and storage provider (best effort).
  */
-export const deleteSettingsImage = async (kind, actor) => {
+export const deleteSettingsImage = async (kind, actor, req = null) => {
   const settings = await MasjidSettings.getSettings();
   const urlField = kind === 'hero' ? 'heroImageUrl' : 'photoUrl';
   const publicIdField =
@@ -138,7 +170,7 @@ export const deleteSettingsImage = async (kind, actor) => {
   const previousPublicId = settings.imagePublicIds?.[publicIdField] || '';
   const hadCustomImage = Boolean(settings[urlField] || previousPublicId);
 
-  const actorId = actor?._id || actor?.id;
+  const actorId = actor?._id || actor?.id || null;
   settings[urlField] = '';
   settings.imagePublicIds = {
     ...(settings.imagePublicIds?.toObject?.() || settings.imagePublicIds || {}),
@@ -148,8 +180,19 @@ export const deleteSettingsImage = async (kind, actor) => {
   if (hadCustomImage) {
     settings.updatedBy = actorId;
     await settings.save();
-    await deleteCloudinaryImageBestEffort(previousPublicId);
-    console.info(`[AUDIT] ${actorId} removed masjid ${kind} image`);
+    await removeFile(previousPublicId, actorId);
+
+    await recordAudit({
+      req,
+      actor,
+      action: AUDIT_ACTIONS.SETTINGS_IMAGE_REMOVED,
+      entityType: 'MasjidSettings',
+      entityId: settings._id,
+      metadata: {
+        kind,
+        key: previousPublicId,
+      },
+    });
   }
 
   await settings.populate('updatedBy', 'name');

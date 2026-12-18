@@ -120,6 +120,7 @@ masjid-al-noor/
 - **Phase 7:** Madrasa (Classes, Students, Attendance & Teachers)
 - **Phase 8:** Notifications & Community Messaging
 - **Phase 9:** Testing, Hardening & Production Deployment
+- **Phase 10:** Foundation Upgrade (RBAC v2, Immutable Audit Log, Soft Delete, Storage Abstraction, Migration)
 
 ## Phase 1 Testing Checklist
 
@@ -324,3 +325,63 @@ masjid-al-noor/
    - Log in as the same user in two windows → change password in Window A → confirm Window B logs out on next protected action while Window A stays authenticated.
    - As Admin, create a user on `/dashboard/admin/users` → copy the one-time temporary password → log in as that user in Incognito → verify forced redirect to `/dashboard/profile?force=1` and unlock to role dashboard after setting a new password.
    - Reset that user's password as Admin and verify the active session invalidates (`401`).
+
+---
+
+## Phase 10 Foundation (RBAC v2, Audit Log, Soft Delete, Storage, Migration)
+
+### 1. Permission Naming & Old → New Mapping
+Permissions follow `<resource>.<action>` lowercase dot-notation:
+
+| Old Constant (Phase 9) | Phase 10 Constant (`PERMISSIONS.*`) | String Value |
+| :--- | :--- | :--- |
+| `DASHBOARD_VIEW` | `DASHBOARD_VIEW` | `dashboard.view` |
+| `PROFILE_EDIT_OWN` | `PROFILE_UPDATE_OWN` | `profile.update_own` |
+| `PRAYER_VIEW` | `PRAYERS_READ` | `prayers.read` |
+| `PRAYER_UPDATE` | `PRAYERS_UPDATE` | `prayers.update` |
+| `ANNOUNCEMENT_CREATE` | `ANNOUNCEMENTS_CREATE` | `announcements.create` |
+| `ANNOUNCEMENT_EDIT_OWN` | `ANNOUNCEMENTS_UPDATE_OWN` | `announcements.update_own` |
+| `ANNOUNCEMENT_EDIT_ANY` | `ANNOUNCEMENTS_UPDATE_ANY` | `announcements.update_any` |
+| `ANNOUNCEMENT_DELETE_ANY` | `ANNOUNCEMENTS_DELETE_ANY` | `announcements.delete_any` |
+| *(new)* | `ANNOUNCEMENTS_RESTORE` | `announcements.restore` |
+| `USERS_VIEW` | `USERS_READ` | `users.read` |
+| `USERS_MANAGE` | `USERS_CREATE`, `USERS_UPDATE`, `USERS_DEACTIVATE`, `USERS_RESET_PASSWORD` | `users.create`, `users.update`, `users.deactivate`, `users.reset_password` |
+| `ROLES_ASSIGN` | `USERS_ASSIGN_ROLES` | `users.assign_roles` |
+| *(new)* | `ROLES_READ` | `roles.read` |
+| `SETTINGS_MANAGE` | `SETTINGS_MANAGE` | `settings.manage` |
+| *(new)* | `AUDIT_LOGS_READ` | `audit_logs.read` |
+
+Check backend/frontend constant parity anytime via:
+```bash
+cd client && npm run check:permissions
+```
+
+### 2. Multi-Role Model & Step-by-Step Guide to Adding Permissions / Roles
+- **9 System Roles:** `ADMIN`, `IMAM`, `COMMITTEE`, `TREASURER`, `AUDITOR`, `TEACHER`, `VOLUNTEER`, `PARENT`, `MEMBER`. `MEMBER` is the permanent base role and cannot be removed.
+- **Multi-Role Union:** `User.roles[]` stores assigned keys; effective permissions are the **union** across all assigned roles computed by `src/lib/access.js` (`protect` attaches `permissions` per request; JWTs stay minimal `{ sub }`).
+- **Legacy Mirror:** `User.role` and `PATCH /api/users/:id/role` are `@deprecated` mirrors kept until Phase 24. Prefer `PUT /api/users/:id/roles`.
+- **Adding a Permission:**
+  1. Add the `<resource>.<action>` entry in `server/src/config/permissions.js` AND `client/src/config/permissions.js`.
+  2. Assign it to appropriate roles in `server/src/config/rbac.catalog.js`.
+  3. Verify `npm --prefix client run check:permissions` and run `npm --prefix server run rbac:sync`.
+- **Adding a Role:** Add key to `server/src/config/constants.js` + `client/src/config/permissions.js`, define `{ key, name, description, priority, permissions }` in `server/src/config/rbac.catalog.js`, add badge styling in `RoleBadge.jsx`, and run `npm --prefix server run rbac:sync`.
+
+### 3. Immutable Audit Log
+- `AuditLog` stores `{ actor, actorName, actorRoles, action, entityType, entityId, outcome, metadata, ip, userAgent, requestId, createdAt }`.
+- Mongoose pre-hooks block `update*`, `delete*`, `findOneAndUpdate`, `findOneAndDelete`, and saving existing documents.
+- **Never Stored:** passwords, temporary passwords, bcrypt hashes, JWT tokens, cookies, full request bodies, email addresses, or phone numbers (`auth.login_failed` stores only IP + `requestId`).
+
+### 4. Soft Delete (`Announcement`)
+- `server/src/models/plugins/softDelete.js` adds `deletedAt` and `deletedBy`, automatically filters non-deleted rows across `find`, `findOne`, `findOneAndUpdate`, `countDocuments`, `update*`, and `aggregate`, and exposes `.withDeleted()`, `.onlyDeleted()`, `.softDelete(actorId)`, and `.restore()`.
+- `DELETE /api/announcements/:id` soft-deletes items; `GET /api/announcements/trash` and `POST /api/announcements/:id/restore` (`announcements.restore`) allow admin recovery.
+
+### 5. File Storage Providers (`server/src/services/storage/`)
+- `STORAGE_PROVIDER` accepts `cloudinary`, `memory` (dev/tests only — refused in production), or `none` (defaults to `cloudinary` when all `CLOUDINARY_*` env vars are set).
+- `StoredFile` tracks `key`, `provider`, `url` (public only), `kind`, `visibility` (`public`/`private`), `mimeType` (magic-byte verified), `size`, `uploadedBy`, `entityType`, `entityId`, and `deletedAt`.
+
+### 6. Migrations (`docs/MIGRATIONS.md`)
+- Preview: `cd server && npm run migrate:up -- --dry-run`
+- Apply (dev): `cd server && npm run migrate:up`
+- Apply (prod, after `mongodump`): `CONFIRM_MIGRATE=yes npm run migrate:up`
+- Status: `cd server && npm run migrate:status`
+- Full details & rollback guide: [docs/MIGRATIONS.md](docs/MIGRATIONS.md)

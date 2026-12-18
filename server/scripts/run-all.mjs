@@ -5,9 +5,13 @@ import { spawnSync } from 'node:child_process';
  */
 const SUITES = [
   'test:unit',
+  'test:migration',
   'test:smoke',
   'test:auth',
   'test:rbac',
+  'test:rbac2',
+  'test:audit',
+  'test:softdelete',
   'test:prayer',
   'test:announcements',
   'test:settings',
@@ -29,4 +33,4 @@ for (const script of SUITES) {
   }
 }
 
-console.log('\nAll 8 core backend suites in test:all passed.');
+console.log(`\nAll ${SUITES.length} backend suites in test:all passed.`);

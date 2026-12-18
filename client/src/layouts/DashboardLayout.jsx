@@ -5,7 +5,7 @@ import useAuth from '../hooks/useAuth.js';
 import { getVisibleNavItems } from '../config/navigation.js';
 import { getDashboardPath } from '../utils/roleRedirect.js';
 import Button from '../components/ui/Button.jsx';
-import RoleBadge from '../components/ui/RoleBadge.jsx';
+import RoleBadges from '../components/ui/RoleBadges.jsx';
 
 const sidebarLinkClass = ({ isActive }) =>
   `flex items-center gap-2.5 min-h-[44px] rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -20,6 +20,8 @@ const SEGMENT_LABELS = {
   imam: 'Imam',
   member: 'Member',
   users: 'Users',
+  roles: 'Roles',
+  'audit-logs': 'Audit Log',
   'prayer-times': 'Prayer Times',
   announcements: 'Announcements',
   settings: 'Masjid Settings',
@@ -51,7 +53,7 @@ const DashboardLayout = () => {
   const wasOpenRef = useRef(false);
   const location = useLocation();
 
-  const overviewPath = getDashboardPath(user?.role);
+  const overviewPath = getDashboardPath(user);
   const navItems = mustChangePassword
     ? []
     : getVisibleNavItems({ user, hasPermission, hasRole });
@@ -153,7 +155,7 @@ const DashboardLayout = () => {
                 <span>{user?.name}</span>
               </Link>
             )}
-            <RoleBadge role={user?.role} />
+            <RoleBadges user={user} maxVisible={2} />
             {!mustChangePassword && (
               <Link
                 to="/"

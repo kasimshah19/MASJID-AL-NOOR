@@ -6,7 +6,7 @@ import DashboardIndexRedirect from './DashboardIndexRedirect.jsx';
 import { lazyRoute } from './SuspenseRoute.jsx';
 
 /**
- * Authenticated, role-guarded dashboard routes.
+ * Authenticated, multi-role and permission-guarded dashboard routes.
  */
 export const dashboardRoutes = [
   {
@@ -26,6 +26,11 @@ export const dashboardRoutes = [
                   import('../pages/dashboard/admin/AdminDashboard.jsx')
                 ),
               },
+            ],
+          },
+          {
+            element: <RoleRoute allowedPermissions={[PERMISSIONS.USERS_READ]} />,
+            children: [
               {
                 path: 'admin/users',
                 element: lazyRoute(() =>
@@ -36,6 +41,30 @@ export const dashboardRoutes = [
                 path: 'admin/users/:id',
                 element: lazyRoute(() =>
                   import('../pages/dashboard/admin/AdminUserDetail.jsx')
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute allowedPermissions={[PERMISSIONS.ROLES_READ]} />,
+            children: [
+              {
+                path: 'admin/roles',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/admin/AdminRoles.jsx')
+                ),
+              },
+            ],
+          },
+          {
+            element: (
+              <RoleRoute allowedPermissions={[PERMISSIONS.AUDIT_LOGS_READ]} />
+            ),
+            children: [
+              {
+                path: 'audit-logs',
+                element: lazyRoute(() =>
+                  import('../pages/dashboard/AuditLogs.jsx')
                 ),
               },
             ],
@@ -53,7 +82,7 @@ export const dashboardRoutes = [
           },
           {
             element: (
-              <RoleRoute allowedPermissions={[PERMISSIONS.ANNOUNCEMENT_CREATE]} />
+              <RoleRoute allowedPermissions={[PERMISSIONS.ANNOUNCEMENTS_CREATE]} />
             ),
             children: [
               {
@@ -88,7 +117,7 @@ export const dashboardRoutes = [
             ],
           },
           {
-            element: <RoleRoute allowedPermissions={[PERMISSIONS.PRAYER_UPDATE]} />,
+            element: <RoleRoute allowedPermissions={[PERMISSIONS.PRAYERS_UPDATE]} />,
             children: [
               {
                 path: 'prayer-times',
